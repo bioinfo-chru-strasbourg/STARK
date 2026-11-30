@@ -75,7 +75,7 @@ THREADS_BWAMEM3_SHARE?=$(shell echo " if ($(MAX_CONCURRENT_ALIGNMENTS_BWAMEM3_SH
 		$(JAVA) $(JAVA_FLAGS) -jar $(PICARD) AddOrReplaceReadGroups $(PICARD_FLAGS) -I $@.tmp.bam O=$@ -COMPRESSION_LEVEL 1 -RGSM $(*F); \
 	fi;
 	# Quick check the generated BAM file for validity
-	$(SAMTOOLS) quickcheck -v $@
+	$(SAMTOOLS) quickcheck -v "$@" || { status=$$?; rm -f "$@"; exit $$status; }
 	# Clean
 	-rm $@.tmp.bam $@.RG $@.fastq_list
 	# Check if all BAM files are generated, if yes, unload BWAMEM3 genome from shared memory to free up memory for other processes. This is done to avoid keeping the BWAMEM3 genome in memory if all alignments are done, and to free up memory for other processes that may need it.

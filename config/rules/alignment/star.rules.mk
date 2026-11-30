@@ -76,6 +76,8 @@ STAR_FLAGS?= \
 		cp $*.star.bam.metrics/$(*F).star_raw.bam.metrics/$(*F).star_raw.Chimeric.out.junction $*.star.junction; \
 		rm -rf $*.star.bam.metrics/$(*F).star_raw.bam.metrics/*.bam; \
 	fi;
+	# Quick check the generated BAM file for validity
+	$(SAMTOOLS) quickcheck -v "$@" || { status=$$?; rm -f "$@"; exit $$status; }
 	# Clean
 	-rm -rf $*.star.bam.metrics/$(*F).star_raw.bam.metrics/$(*F).star_raw._STARgenome $*.star.bam.metrics/$(*F).star_raw.bam.metrics/$(*F).star_raw._STARpass1;
 
