@@ -51,12 +51,15 @@ DEEPVARIANT_FILTERS_FLAGS?= \
 	--exclude-genotypes '^miss' \
 	--exclude '' \
 	--include '(GT="het" || GT="hom") && GT!="0/0" && GT!="0|0" && FORMAT/DP>=4' \
-	--filter '' \
+	--filter 'PASS' \
 	--sort
 
 
 # Rule
 %.deepvariant$(POST_CALLING).vcf: %.bam %.bam.bai %.empty.vcf %.design.bed
+	# Create BED with 3 columns only (chrom, start, end)
+	cut -f1-3 "$*.design.bed" > "$*.design.3col.bed"
+	# Run DeepVariant with the specified regions and flags
 	$(DOCKER_RUN) --rm --name "deepvariant-$(@F)-$$(date +%s)" $(DEEPVARIANT_DOCKER) \
 		/opt/deepvariant/bin/run_deepvariant \
 		$(DEEPVARIANT_FLAGS) \
@@ -65,15 +68,13 @@ DEEPVARIANT_FILTERS_FLAGS?= \
 		--output_vcf=$@.tmp.vcf \
 		--num_shards=$(THREADS_BY_CALLER) \
 		--logging_dir=$@.logs \
-		--regions="$*.design.bed"
+		--regions="$*.design.3col.bed"
 	# Filter out missing genotypes (GT=./.) and keep only hom and het variants with a called genotype (GT=0/1, 1/1, etc.)
-	# Filters
 	bash $(STARK_FOLDER_BIN)/filter_vcf.sh --input $@.tmp.vcf --output $@ --threads $(THREADS_BY_CALLER) --bcftools $(BCFTOOLS) $(DEEPVARIANT_FILTERS_FLAGS)
-	#$(BCFTOOLS) view $@.tmp.vcf -g ^miss --include  '(GT="het" || GT="hom") && GT!="0/0" && GT!="0|0" && FORMAT/DP >= $(DEEPVARIANT_DPMIN)' --threads=$(THREADS_BY_CALLER) > $@
 	# Empty if no file and clean up temporary files
 	-if [ ! -e $@ ]; then cp $*.empty.vcf $@; fi;
 	-if [ ! -e $@ ]; then touch $@; fi;
-	-rm -rf $@.idx $@.tmp* $@.logs
+	-rm -rf $@.idx $@.tmp* $@.logs "$*.design.3col.bed"
 
 
 # Documentation

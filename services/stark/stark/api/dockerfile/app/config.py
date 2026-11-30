@@ -41,6 +41,9 @@ docker_stark = os.environ.get("DOCKER_STARK_IMAGE", "stark")
 docker_stark_container_mount = os.environ.get(
     "DOCKER_STARK_SERVICE_STARK_API_CONTAINER_MOUNT", ""
 )
+docker_stark_container_options = os.environ.get(
+    "DOCKER_STARK_SERVICE_STARK_API_CONTAINER_OPTIONS", ""
+)
 docker_stark_api_log_folder = os.environ.get(
     "DOCKER_STARK_SERVICE_STARK_API_LOG_FOLDER", "/STARK/services/stark/stark/api"
 )

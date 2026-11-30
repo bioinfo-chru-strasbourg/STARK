@@ -28,8 +28,8 @@ MK_DATE=27/10/2025
 # BWA MEM flags to set specific parameters (see BWA help)
 BWAMEM2_FLAGS?=-C -M 
 
-# Add flag to post alignment samtools view to remove specific reads (e.g. secondary, supplementary)
-BWAMEM2_SAMTOOLS_FILTER_FLAG?=-F 0x100
+# Add flag to post alignment samtools view to remove specific reads (e.g. secondary -F 0x100, supplementary -F 0x800)
+BWAMEM2_SAMTOOLS_FILTER_FLAG?=
 
 # Memory management
 # Use a minimum of 16 Go per BWA MEM process
@@ -41,6 +41,7 @@ MAX_CONCURRENT_ALIGNMENTS_BWAMEM2?=$(shell if [ $(shell echo "$(MEMTOTAL_IN_GO)/
 THREADS_BWAMEM2?=$(shell echo " if ($(MAX_CONCURRENT_ALIGNMENTS_BWAMEM2)<$(NB_SAMPLE)) ($(THREADS)/$(MAX_CONCURRENT_ALIGNMENTS_BWAMEM2)) else ($(THREADS)/$(NB_SAMPLE))" | bc)
 
 
+# Rule
 %.bwamem2$(POST_ALIGNMENT).bam: %.R1$(POST_SEQUENCING).fastq.gz %.R2$(POST_SEQUENCING).fastq.gz
 	# List of FASTQs
 	if (($$($(UNGZ) -c $*.R2.fastq.gz | head -n 1 | wc -l))); then \
@@ -50,24 +51,22 @@ THREADS_BWAMEM2?=$(shell echo " if ($(MAX_CONCURRENT_ALIGNMENTS_BWAMEM2)<$(NB_SA
 	fi;
 	# Alignment
 	$(PYTHON3) $(STARK_FOLDER_BIN)/concurrency.py launch \
-		--cmd "$(BWA2) mem $(BWAMEM2_FLAGS) -t $(THREADS_BWAMEM2) -R '@RG\tID:1\tPL:ILLUMINA\tPU:PU\tLB:001\tSM:$(*F)' $(GENOME) $$(cat $@.fastq_list) -o $@.sam" \
+		--cmd "$(BWA2) mem $(BWAMEM2_FLAGS) -t $(THREADS_BWAMEM2) -R '@RG\tID:1\tPL:ILLUMINA\tPU:PU\tLB:001\tSM:$(*F)' $(GENOME) $$(cat $@.fastq_list) | $(SAMTOOLS) view $(BWAMEM2_SAMTOOLS_FILTER_FLAG) -h --threads $(THREADS_SAMTOOLS) | $(SAMTOOLS) sort -l 1 -O BAM -o $@.tmp.bam -T $@.SAMTOOLS_PREFIX --threads $(THREADS_SAMTOOLS)" \
 		--lockfile_prefix $$(echo $@ | xargs -0 dirname | xargs -0 dirname)/lockfile.bwamem2. \
 		--target $@ \
 		--max_jobs $(MAX_CONCURRENT_ALIGNMENTS_BWAMEM2);
-	# Sorting
-	echo "#[INFO] Sorting BAM file for $*:"
-	$(SAMTOOLS) view -h $(BWAMEM2_SAMTOOLS_FILTER_FLAG) $@.sam -@ $(THREADS_SAMTOOLS) | $(SAMTOOLS) sort -l 1 -O BAM -o $@.tmp -T $@.SAMTOOLS_PREFIX -@ $(THREADS_SAMTOOLS)
-	rm $@.sam
 	# AddOrReplaceReadGroups
-	if (($$($(SAMTOOLS) view $@.tmp -H | grep "^@RG" -c))); then \
+	if (($$($(SAMTOOLS) view $@.tmp.bam -H | grep "^@RG" -c))); then \
 		echo "#[INFO] BAM $@.tmp with read group"; \
-		mv $@.tmp $@; \
+		mv $@.tmp.bam $@; \
 	else \
-		echo "#[INFO] BAM $@.tmp without read group"; \
-		$(JAVA) $(JAVA_FLAGS) -jar $(PICARD) AddOrReplaceReadGroups $(PICARD_FLAGS) -I $@.tmp O=$@ -COMPRESSION_LEVEL 1 -RGSM $(*F); \
+		echo "#[INFO] BAM $@.tmp.bam without read group"; \
+		$(JAVA) $(JAVA_FLAGS) -jar $(PICARD) AddOrReplaceReadGroups $(PICARD_FLAGS) -I $@.tmp.bam O=$@ -COMPRESSION_LEVEL 1 -RGSM $(*F); \
 	fi;
-	-rm $@.tmp $@.RG $@.fastq_list
+	# Clean
+	-rm $@.tmp.bam $@.RG $@.fastq_list
+
 
 # Documentation
-$(file >>$(RELEASE_INFOS),## ALIGNER bwamem2 '$(MK_RELEASE)': BWA MEM2 generates an aligned BAM file from FASTQ file. Parameters BWAMEM2_FLAGS='$(BWAMEM2_FLAGS)')
-$(file >>$(PIPELINES_INFOS),ALIGNER:bwamem2:BWA MEM2 - Last powerful algorithm:BWAMEM2_FLAGS='$(BWAMEM2_FLAGS)')
+$(file >>$(RELEASE_INFOS),## ALIGNER bwamem2 '$(MK_RELEASE)': BWA MEM2 generates an aligned BAM file from FASTQ file. Parameters BWAMEM2_FLAGS='$(BWAMEM2_FLAGS)', BWAMEM2_SAMTOOLS_FILTER_FLAG='$(BWAMEM2_SAMTOOLS_FILTER_FLAG)')
+$(file >>$(PIPELINES_INFOS),ALIGNER:bwamem2:BWA MEM2 - Last powerful algorithm:BWAMEM2_FLAGS='$(BWAMEM2_FLAGS)', BWAMEM2_SAMTOOLS_FILTER_FLAG='$(BWAMEM2_SAMTOOLS_FILTER_FLAG)')

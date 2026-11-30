@@ -21,6 +21,7 @@ MK_DATE=11/11/2026
 BOWTIE_FLAGS?=
 
 
+# Rule
 %.bowtie$(POST_ALIGNMENT).sam: %.R1$(POST_SEQUENCING).fastq.gz %.R2$(POST_SEQUENCING).fastq.gz
 	# Uncompress FASTQ
 	$(UNGZ) -p $(THREADS_BY_SAMPLE) -c $*.R1$(POST_SEQUENCING).fastq.gz > $*.R1$(POST_SEQUENCING).for_bowtie.fastq

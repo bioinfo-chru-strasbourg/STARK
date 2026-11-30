@@ -777,7 +777,7 @@ if (($APPLICATIONS_INFOS)); then
 			if (($APPLICATIONS_INFOS_ALL)) && [ "$APP_TEST" == "" ]; then
 				echo "#[INFO]    ALL VARIABLES"
 				if [ "$APP_TYPE" == "APP" ]; then
-					(env -i bash -c "export APP=$APP && source /tool/config/config.app && source_app $APP && env | awk '{print \"#[INFO]        \"\$0}'")
+					(env -i bash -c "export APP='$APP' && source /tool/config/config.app && source_app '$APP' && env | awk '{print \"#[INFO]        \"\$0}'")
 				elif [ "$APP_TYPE" == "plugAPP" ]; then
 					cat "$STARK_FOLDER_APPS/$ENV_DEF" | grep "^#" -v | grep "^ *$" -v | awk '{print "#[INFO]        "$0}'
 				fi;
@@ -793,7 +793,7 @@ if (($APPLICATIONS_INFOS)); then
 	if (($APPLICATIONS_INFOS_ALL)) && [ "$APP_TEST" != "" ]; then
 		echo ""
 		echo "#[INFO] ALL VARIABLES"
-		(env -i bash -c "export APP=$APP_TEST && source /tool/config/config.app && source_app $APP_TEST && env -0 | tr '\n\0' ' \n' | sort | awk '{print \"#[INFO]    \"\$0}'")
+		(env -i bash -c "export APP='$APP_TEST' && source /tool/config/config.app && source_app '$APP_TEST' && env -0 | tr '\n\0' ' \n' | sort | awk '{print \"#[INFO]    \"\$0}'")
 	fi;
 
 	echo "";

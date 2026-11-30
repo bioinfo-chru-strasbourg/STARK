@@ -24,6 +24,7 @@ services:
         environment:
             # Sleep time
             - SLEEP=${DOCKER_STARK_MODULE_SUBMODULE_SERVICE_CLI_PARAM_SLEEP}
+        shm_size: ${DOCKER_STARK_SHM_SIZE:-32gb}
         volumes:
             # Docker sock
             - ${DOCKER_STARK_SOCK_MOUNT}
@@ -91,6 +92,8 @@ services:
             - DOCKER_STARK_SERVICE_STARK_API_CONTAINER_MOUNT=${DOCKER_STARK_MODULE_SUBMODULE_SERVICE_API_PARAM_CONTAINER_MOUNT}
             # Docker STARK container mount parameters - databases config data input repository archives services AND results demultiplexing
             #- DOCKER_STARK_SERVICE_STARK_API_CONTAINER_MOUNT=${DOCKER_STARK_MODULE_SUBMODULE_SERVICE_API_PARAM_CONTAINER_MOUNT_FULL}
+            # Container options
+            - DOCKER_STARK_SERVICE_STARK_API_CONTAINER_OPTIONS=${DOCKER_STARK_MODULE_SUBMODULE_SERVICE_API_PARAM_CONTAINER_OPTIONS}
             # Inner log folder (default "/STARK/services/STARK/API")
             - DOCKER_STARK_SERVICE_STARK_API_LOG_FOLDER=${DOCKER_STARK_MODULE_SUBMODULE_SERVICE_API_PARAM_LOG_FOLDER}
             # Inner runs folder (default "/STARK/input/runs")

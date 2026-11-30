@@ -14,6 +14,7 @@ from config import (
     docker_stark,
     docker_stark_api_log_folder,
     docker_stark_container_mount,
+    docker_stark_container_options,
     ts,
     ts_timeout,
     launch_script_path,
@@ -517,8 +518,11 @@ def queue_analysis(json_input: dict) -> str:
             module_docker_extra_params
         )
     mount = docker_stark_container_mount if use_stark_container_mount else ""
+    container_options = (
+        docker_stark_container_options if use_stark_container_mount else ""
+    )
     docker_parameters = (
-        f"--rm {docker_name} {module_docker_extra_params} {mount}"
+        f"--rm {docker_name} {module_docker_extra_params} {mount} {container_options}"
         + _build_docker_resource_flags(ctx.threads, json_input)
     )
 
@@ -719,6 +723,7 @@ def queue_command_docker(json_input: dict) -> str:
     docker_parameters = f"--rm {docker_name} {docker_extra_params}"
     if json_input.get("use_stark_container_mount", False):
         docker_parameters += f" {docker_stark_container_mount}"
+    docker_parameters += f" {docker_stark_container_options}"
 
     prioritize = json_input.get("prioritize", False)
 
@@ -819,6 +824,7 @@ def queue_command_docker_compose(json_input: dict) -> str:
     docker_parameters = f"--rm {docker_name} {docker_extra_params}"
     if json_input.get("use_stark_container_mount", False):
         docker_parameters += f" {docker_stark_container_mount}"
+    docker_parameters += f" {docker_stark_container_options}"
 
     # Prioritize
     prioritize = json_input.get("prioritize", False)

@@ -83,7 +83,7 @@ VCFDBSNP_WITH_GATK?=$(shell if (( $(USE_VCFDBSNP_WITH_GATK) )); then echo " --db
 KNOWN_SITES?=$(VCFDBSNP)
 
 # HOWARD Configuration
-HOWARD_CONFIG_OPTIONS?=--config=$(HOWARD_CONFIG) --threads=$(THREADS) --verbosity=DEBUG
+HOWARD_CONFIG_OPTIONS?=--config=$(HOWARD_CONFIG) --threads=$(THREADS) --verbosity=INFO
 
 # HOWARD Prioritization Configuration
 HOWARD_PRIORITIZATION_CONFIG_OPTIONS?=$(shell if [ "$(HOWARD_PRIORITIZATION_CONFIG)" != "" ] && [ -f "$(HOWARD_PRIORITIZATION_CONFIG)" ]; then echo " --prioritization_config=$(HOWARD_PRIORITIZATION_CONFIG) "; fi;)
