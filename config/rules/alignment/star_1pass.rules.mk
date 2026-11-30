@@ -77,6 +77,8 @@ STAR_1PASS_FLAGS?= \
 		cp $*.star_1pass.bam.metrics/$(*F).star_raw.bam.metrics/$(*F).star_raw.Chimeric.out.junction $*.star_1pass.junction; \
 		rm -rf $*.star_1pass.bam.metrics/$(*F).star_raw.bam.metrics/*.bam; \
 	fi;
+	# Quick check the generated BAM file for validity
+	$(SAMTOOLS) quickcheck -v "$@" || { status=$$?; rm -f "$@"; exit $$status; }
 	# Clean
 	-rm -rf $*.star_1pass.bam.metrics/$(*F).star_raw.bam.metrics/$(*F).star_raw._STARgenome $*.star_1pass.bam.metrics/$(*F).star_raw.bam.metrics/$(*F).star_raw._STARpass1;
 	# Check if all BAM files are generated, if yes, unload STAR genome from shared memory to free up memory for other processes. This is done to avoid keeping the STAR genome in memory if all alignments are done, and to free up memory for other processes that may need it.

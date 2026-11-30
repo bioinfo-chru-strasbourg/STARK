@@ -66,7 +66,7 @@ THREADS_BWAMEM3?=$(shell echo " if ($(MAX_CONCURRENT_ALIGNMENTS_BWAMEM3)<$(NB_SA
 		$(JAVA) $(JAVA_FLAGS) -jar $(PICARD) AddOrReplaceReadGroups $(PICARD_FLAGS) -I $@.tmp.bam O=$@ -COMPRESSION_LEVEL 1 -RGSM $(*F); \
 	fi;
 	# Quick check the generated BAM file for validity
-	$(SAMTOOLS) quickcheck -v $@
+	$(SAMTOOLS) quickcheck -v "$@" || { status=$$?; rm -f "$@"; exit $$status; }
 	# Clean
 	-rm $@.tmp.bam $@.RG $@.fastq_list
 
