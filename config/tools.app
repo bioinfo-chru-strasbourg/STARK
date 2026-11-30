@@ -215,6 +215,14 @@ export BWA2_REF="Vasimuddin Md, Sanchit Misra, Heng Li, Srinivas Aluru. Efficien
 TOOLS_LIST=$TOOLS_LIST" BWA2"
 
 
+# BWA3
+export BWA3_VERSION=0.18.0										# VER
+export BWA3=$NGS_TOOLS/bwa-mem3/0.18.0/bin/bwa-mem3		# BIN
+export BWA3_DESCRIPTION="package for mapping low-divergent sequences against a large reference genome"
+export BWA3_REF="Vasimuddin Md, Sanchit Misra, Heng Li, Srinivas Aluru. Efficient Architecture-Aware Acceleration of BWA-MEM for Multicore Systems. IEEE Parallel and Distributed Processing Symposium (IPDPS), 2019. https://github.com/bwa-mem2/bwa-mem2"
+TOOLS_LIST=$TOOLS_LIST" BWA3"
+
+
 # BWA
 export BWA=$BWA1							# BIN
 export BWA_VERSION=$BWA1_VERSION			# VER

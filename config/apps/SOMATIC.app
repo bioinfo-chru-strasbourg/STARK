@@ -17,7 +17,7 @@ APP_PROJECT="UNKNOWN"
 #######################
 
 # PIPELINES
-PIPELINES="bwamem.deepvariant.howard bwamem.gatkHC.howard bwamem.gatkUG.howard bwamem.outLyzer.howard bwamem.VarScan.howard bwamem.MuTect2.howard"
+PIPELINES="bwamem.gatkHC.howard bwamem.gatkUG.howard bwamem.outLyzer.howard bwamem.VarScan.howard bwamem.MuTect2.howard"
 
 
 # Callers parameters

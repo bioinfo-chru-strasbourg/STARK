@@ -27,7 +27,7 @@ MK_DATE=27/10/2025
 # BWA MEM flags to set specific parameters (see BWA help)
 BWAMEM_FLAGS?=-C -M
 
-# Add flag to post alignment samtools view to remove specific reads (e.g. secondary, supplementary)
+# Add flag to post alignment samtools view to remove specific reads (e.g. secondary -F 0x100, supplementary -F 0x800)
 BWAMEM_SAMTOOLS_FILTER_FLAG?=
 
 # Memory management
@@ -40,6 +40,7 @@ MAX_CONCURRENT_ALIGNMENTS_BWAMEM?=$(shell if [ $(shell echo "$(MEMTOTAL_IN_GO)/$
 THREADS_BWAMEM?=$(shell echo " if ($(MAX_CONCURRENT_ALIGNMENTS_BWAMEM)<$(NB_SAMPLE)) ($(THREADS)/$(MAX_CONCURRENT_ALIGNMENTS_BWAMEM)) else ($(THREADS)/$(NB_SAMPLE))" | bc)
 
 
+# Rule
 %.bwamem$(POST_ALIGNMENT).bam: %.R1$(POST_SEQUENCING).fastq.gz %.R2$(POST_SEQUENCING).fastq.gz
 	# List of FASTQs
 	if (($$($(UNGZ) -c $*.R2.fastq.gz | head -n 1 | wc -l))); then \
@@ -49,7 +50,7 @@ THREADS_BWAMEM?=$(shell echo " if ($(MAX_CONCURRENT_ALIGNMENTS_BWAMEM)<$(NB_SAMP
 	fi;
 	# Alignment and sorting
 	$(PYTHON3) $(STARK_FOLDER_BIN)/concurrency.py launch \
-		--cmd "$(BWA) mem $(BWAMEM_FLAGS) -t $(THREADS_BWAMEM) -R '@RG\tID:1\tPL:ILLUMINA\tPU:PU\tLB:001\tSM:$(*F)' $(GENOME) $$(cat $@.fastq_list) | $(SAMTOOLS) sort -l 1 -O BAM -o $@.tmp.bam -T $@.SAMTOOLS_PREFIX -@ $(THREADS_SAMTOOLS)" \
+		--cmd "$(BWA) mem $(BWAMEM_FLAGS) -t $(THREADS_BWAMEM) -R '@RG\tID:1\tPL:ILLUMINA\tPU:PU\tLB:001\tSM:$(*F)' $(GENOME) $$(cat $@.fastq_list) | $(SAMTOOLS) view $(BWAMEM_SAMTOOLS_FILTER_FLAG) -h --threads $(THREADS_SAMTOOLS) | $(SAMTOOLS) sort -l 1 -O BAM -o $@.tmp.bam -T $@.SAMTOOLS_PREFIX --threads $(THREADS_SAMTOOLS)" \
 		--lockfile_prefix $$(echo $@ | xargs -0 dirname | xargs -0 dirname)/lockfile.bwamem. \
 		--target $@ \
 		--max_jobs $(MAX_CONCURRENT_ALIGNMENTS_BWAMEM);
@@ -66,5 +67,5 @@ THREADS_BWAMEM?=$(shell echo " if ($(MAX_CONCURRENT_ALIGNMENTS_BWAMEM)<$(NB_SAMP
 
 
 # Documentation
-$(file >>$(RELEASE_INFOS),## ALIGNER bwamem '$(MK_RELEASE)': BWA MEM generates an aligned BAM file from FASTQ file. Parameters BWAMEM_FLAGS='$(BWAMEM_FLAGS)')
-$(file >>$(PIPELINES_INFOS),ALIGNER:bwamem:BWA MEM - Last powerful algorithm:BWAMEM_FLAGS='$(BWAMEM_FLAGS)')
+$(file >>$(RELEASE_INFOS),## ALIGNER bwamem '$(MK_RELEASE)': BWA MEM generates an aligned BAM file from FASTQ file. Parameters BWAMEM_FLAGS='$(BWAMEM_FLAGS)', BWAMEM_SAMTOOLS_FILTER_FLAG='$(BWAMEM_SAMTOOLS_FILTER_FLAG)')
+$(file >>$(PIPELINES_INFOS),ALIGNER:bwamem:BWA MEM - Last powerful algorithm:BWAMEM_FLAGS='$(BWAMEM_FLAGS)', BWAMEM_SAMTOOLS_FILTER_FLAG='$(BWAMEM_SAMTOOLS_FILTER_FLAG)')

@@ -7,6 +7,7 @@
     {"name": "bowtie2", "version": "2.5.4", "type": "shared"},
     {"name": "bwa", "version": "0.7.19", "type": "shared"},
     {"name": "bwa-mem2", "version": "2.3", "type": "shared"},
+    {"name": "bwa-mem3", "version": "0.18.0", "type": "shared"},
     {"name": "fastp", "version": "1.1.0", "type": "shared"},
     {"name": "gatk4", "version": "4.6.1.0-0", "type": "shared"},
     {"name": "igvtools", "version": "2.17.3-0", "type": "shared"},

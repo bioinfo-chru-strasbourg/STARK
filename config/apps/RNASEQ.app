@@ -20,7 +20,7 @@ APP_PROJECT="UNKNOWN"
 
 # PIPELINES
 # Use STAR to align RNA-Seq data and then different callers to detect mutations (Fusions and SNVs/Indels)
-PIPELINES="star.Arriba.howard star.STARFusion.howard star.deepvariant.howard star.gatkHC.howard"
+PIPELINES="star.Arriba.howard star.STARFusion.howard star.gatkHC.howard"
 
 # POST ALIGNMENT STEPS 
 # No need to realign because of STAR alignemnt
