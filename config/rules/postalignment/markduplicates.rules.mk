@@ -36,7 +36,7 @@ MARKDUPLICATES_FLAGS?= \
 	@mkdir -p $(@D)
 	@mkdir -p $<.metrics
 	@echo "MarkDuplicates: $<"
-	$(JAVA) $(JAVA_FLAGS_GATK) \
+	$(JAVA) $(JAVA_FLAGS) \
 		-Dsamjdk.compression_level=1 \
 		-jar $(GATK) MarkDuplicates \
 		--INPUT $< \

@@ -824,7 +824,7 @@ def queue_command_docker_compose(json_input: dict) -> str:
     docker_parameters = f"--rm {docker_name} {docker_extra_params}"
     if json_input.get("use_stark_container_mount", False):
         docker_parameters += f" {docker_stark_container_mount}"
-    docker_parameters += f" {docker_stark_container_options}"
+    # docker_parameters += f" {docker_stark_container_options}"
 
     # Prioritize
     prioritize = json_input.get("prioritize", False)
