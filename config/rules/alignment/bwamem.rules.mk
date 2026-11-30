@@ -62,6 +62,8 @@ THREADS_BWAMEM?=$(shell echo " if ($(MAX_CONCURRENT_ALIGNMENTS_BWAMEM)<$(NB_SAMP
 		echo "#[INFO] BAM $@.tmp without read group"; \
 		$(JAVA) $(JAVA_FLAGS) -jar $(PICARD) AddOrReplaceReadGroups $(PICARD_FLAGS) -I $@.tmp.bam O=$@ -COMPRESSION_LEVEL 1 -RGSM $(*F); \
 	fi;
+	# Quick check the generated BAM file for validity
+	$(SAMTOOLS) quickcheck -v $@
 	# Clean
 	-rm $@.tmp.bam $@.RG $@.fastq_list
 

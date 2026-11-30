@@ -7,6 +7,7 @@ import errno
 import glob
 import os
 import subprocess
+import sys
 import time
 import random
 
@@ -125,7 +126,10 @@ def launch_when_possible(
                 print("Launching:", cmd)
 
                 # Subprocess safely, without shell injection
-                ret = subprocess.call(cmd, shell=True, cwd=current_dir)
+                # ret = subprocess.call(cmd, shell=True, cwd=current_dir)
+                ret = subprocess.run(
+                    ["bash", "-o", "pipefail", "-c", cmd], cwd=current_dir
+                ).returncode
 
                 # Job finished
                 rule_finished(lockfile_prefix, target)
@@ -171,25 +175,22 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     if args.subcommand == "launch":
-        launch_when_possible(
+        ret = launch_when_possible(
             args.cmd,
             args.lockfile_prefix,
             args.target,
             args.max_jobs,
             args.current_dir,
-            args.timeout
+            args.timeout,
         )
+        sys.exit(ret)
 
     elif args.subcommand == "is_rule_startable":
-        is_rule_startable(
-            args.lockfile_prefix,
-            args.target,
-            args.max_jobs,
-            args.shell_mode
+        ret = is_rule_startable(
+            args.lockfile_prefix, args.target, args.max_jobs, args.shell_mode
         )
+        sys.exit(ret)
 
     elif args.subcommand == "rule_finished":
-        rule_finished(
-            args.lockfile_prefix,
-            args.target
-        )
+        ret = rule_finished(args.lockfile_prefix, args.target)
+        sys.exit(ret)

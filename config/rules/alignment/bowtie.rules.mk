@@ -36,6 +36,9 @@ BOWTIE_FLAGS?=
 		echo "# BAM $@.aligned.sam without read group"; \
 		$(JAVA) $(JAVA_FLAGS) -jar $(PICARD) AddOrReplaceReadGroups $(PICARD_FLAGS) -I $@.aligned.sam -O $@ -COMPRESSION_LEVEL 1 -RGSM $(*F); \
 	fi;
+	# Quick check the generated BAM file for validity
+	$(SAMTOOLS) quickcheck -v $@
+	# Clean
 	-rm -f $@.aligned.sam
 
 
