@@ -77,7 +77,7 @@ THREADS_BWAMEM3_SHARE?=$(shell echo " if ($(MAX_CONCURRENT_ALIGNMENTS_BWAMEM3_SH
 	# Quick check the generated BAM file for validity
 	$(SAMTOOLS) quickcheck -v "$@" || { status=$$?; rm -f "$@"; exit $$status; }
 	# Clean
-	-rm $@.tmp.bam $@.RG $@.fastq_list
+	-rm $@.tmp.bam $@.fastq_list
 	# Check if all BAM files are generated, if yes, unload BWAMEM3 genome from shared memory to free up memory for other processes. This is done to avoid keeping the BWAMEM3 genome in memory if all alignments are done, and to free up memory for other processes that may need it.
 	if (( $$(ls $$(echo $(BAM) | tr " " "\n" | grep "bwamem3_share.bam$$" | sort -u | sed 's/bwamem3_share.bam$$/bwamem3_share.bam.tmp.done/gi') | wc -w) == $$(echo $$(echo $(BAM) | tr " " "\n" | grep "bwamem3_share.bam$$" | sort -u) | wc -w) )); then \
 		echo "All BWAMEM3 BAM files are generated, unloading BWAMEM3 genome from shared memory..."; \
