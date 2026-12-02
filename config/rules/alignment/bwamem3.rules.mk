@@ -68,7 +68,7 @@ THREADS_BWAMEM3?=$(shell echo " if ($(MAX_CONCURRENT_ALIGNMENTS_BWAMEM3)<$(NB_SA
 	# Quick check the generated BAM file for validity
 	$(SAMTOOLS) quickcheck -v "$@" || { status=$$?; rm -f "$@"; exit $$status; }
 	# Clean
-	-rm $@.tmp.bam $@.RG $@.fastq_list
+	-rm $@.tmp.bam $@.fastq_list
 
 
 # Documentation

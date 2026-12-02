@@ -254,7 +254,7 @@ GZ_PARAM := $(if $(and $(filter pigz%,$(GZ)),$(THREADS_BY_SAMPLE)),-p $(THREADS_
 		echo " --disable_adapter_trimming " >> $@.param; \
 	fi;
 	# FASTP Process
-	$(FASTP) $$(cat $@.param) 1>\$@.log 2>\$@.err
+	$(FASTP) $$(cat $@.param) 1>$@.log 2>$@.err
 	if [ ! -e $*.fastp.R2.fastq.gz ]; then \
 		ln -s $*.R2.fastq.gz $*.fastp.R2.fastq.gz; \
 	fi;
