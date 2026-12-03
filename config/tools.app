@@ -126,6 +126,13 @@ export PICARDLIB=$NGS_TOOLS/picard/$PICARD_VERSION/bin				# DIR
 export PICARD_REF="http://broadinstitute.github.io/picard/"
 TOOLS_LIST=$TOOLS_LIST" PICARD"
 
+# RIKER
+export RIKER_VERSION=0.5.0									# VER
+export RIKER=$NGS_TOOLS/riker/current/bin/riker			# BIN
+export RIKER_DESCRIPTION="Fast Rust CLI toolkit for sequencing QC metrics"
+export RIKER_REF="https://github.com/fulcrumgenomics/riker"
+TOOLS_LIST=$TOOLS_LIST" RIKER"
+
 
 # IGV TOOLS
 export IGVTOOLS_VERSION=2.17.3-0								# VER
@@ -217,7 +224,7 @@ TOOLS_LIST=$TOOLS_LIST" BWA2"
 
 # BWA3
 export BWA3_VERSION=0.18.0										# VER
-export BWA3=$NGS_TOOLS/bwa-mem3/0.18.0/bin/bwa-mem3		# BIN
+export BWA3=$NGS_TOOLS/bwa-mem3/current/bin/bwa-mem3		# BIN
 export BWA3_DESCRIPTION="package for mapping low-divergent sequences against a large reference genome"
 export BWA3_REF="Vasimuddin Md, Sanchit Misra, Heng Li, Srinivas Aluru. Efficient Architecture-Aware Acceleration of BWA-MEM for Multicore Systems. IEEE Parallel and Distributed Processing Symposium (IPDPS), 2019. https://github.com/bwa-mem2/bwa-mem2"
 TOOLS_LIST=$TOOLS_LIST" BWA3"
