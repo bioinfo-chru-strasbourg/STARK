@@ -65,6 +65,9 @@ PICARD_CollectHsMetrics_SAMPLE_SIZE?=10000
 PICARD_CollectHsMetrics_TMP_DIR=
 PICARD_CollectHsMetrics_PARAM?=-MINIMUM_MAPPING_QUALITY $(PICARD_CollectHsMetrics_MINIMUM_MAPPING_QUALITY) -SAMPLE_SIZE $(PICARD_CollectHsMetrics_SAMPLE_SIZE) -MINIMUM_BASE_QUALITY $(PICARD_CollectHsMetrics_MINIMUM_BASE_QUALITY) $(PICARD_CollectHsMetrics_TMP_DIR) -CLIP_OVERLAPPING_READS $(shell if (( $(CLIP_OVERLAPPING_READS) )); then echo "true"; else echo "false"; fi )
 
+# RIKER
+RIKER_PARAM?=--min-mapping-quality $(METRICS_MINIMUM_MAPPING_QUALITY) --min-base-quality $(METRICS_MINIMUM_BASE_QUALITY) $(shell if (( $(CLIP_OVERLAPPING_READS) )); then echo ""; else echo "--dont-clip-overlapping-reads"; fi )
+
 # CAP
 CAP_METRICS_OPTIONS_CLIP_OVERLAPPING_READS?=$(shell if (( $(CLIP_OVERLAPPING_READS) )); then echo " --clip_overlapping_reads "; fi )
 CAP_METRICS_OPTIONS_HSMETRICS_PARAMETERS?=--hsmetrics_parameters="MINIMUM_MAPPING_QUALITY=$(PICARD_CollectHsMetrics_MINIMUM_MAPPING_QUALITY);SAMPLE_SIZE=$(PICARD_CollectHsMetrics_SAMPLE_SIZE);MINIMUM_BASE_QUALITY=$(PICARD_CollectHsMetrics_MINIMUM_BASE_QUALITY)"
@@ -72,7 +75,7 @@ CAP_METRICS_OPTIONS?=$(CAP_METRICS_OPTIONS_CLIP_OVERLAPPING_READS) $(CAP_METRICS
 GENESCOVERAGE_PRECISION?=2
 
 # RNASEQC
-RNASEQC_PARAM?=--coverage --detection-threshold=1 --mapping-quality=1 --verbose
+RIKER_RNA_PARAM?=
 
 # HOWARD_REPORT_INFOS_FIELDS
 HOWARD_REPORT_INFOS_FIELDS?=.*
@@ -190,8 +193,7 @@ BAM_VALIDATION_COMPRESSION?=4
 # ALL METRICS
 ###############
 
-#%.bam.metrics/metrics: %.bam.metrics/metrics.design %.bam.metrics/metrics.genes_coverage %.bam.metrics/metrics.gatk %.bam.metrics/metrics.picard %.bam.metrics/metrics.samtools %.bam.metrics/metrics.regions_coverage %.bam.metrics/metrics.per_amplicon_coverage %.bam.metrics/metrics.post_alignment
-%.bam.metrics/metrics: %.bam.metrics/metrics.design %.bam.metrics/metrics.gatk %.bam.metrics/metrics.picard %.bam.metrics/metrics.samtools %.bam.metrics/metrics.regions_coverage %.bam.metrics/metrics.per_amplicon_coverage %.bam.metrics/metrics.post_alignment
+%.bam.metrics/metrics: %.bam.metrics/metrics.design %.bam.metrics/metrics.genes_coverage %.bam.metrics/metrics.gatk %.bam.metrics/metrics.picard %.bam.metrics/metrics.samtools %.bam.metrics/metrics.regions_coverage %.bam.metrics/metrics.per_amplicon_coverage %.bam.metrics/metrics.post_alignment
 	mkdir -p $(@D)
 	cat $^ > $@
 	echo "#[INFO] BAM Metrics done" >> $@
@@ -224,29 +226,37 @@ BAM_VALIDATION_COMPRESSION?=4
 # Genes coverage
 ##################
 
+# %.bam.metrics/metrics.genes_coverage: %.validation.bam %.bam.bai %.list.genes %.design.bed
+# 	# Create directory
+# 	mkdir -p $(@D);
+# 	touch $@;
+# 	touch $@.mk;
+# 	list_of_rnaseqc_cmds="";
+# 	# Collapse GTF file
+# 	$(PYTHON) $(STARK_FOLDER_BIN)/collapse_annotation.py $$(dirname $(GENOME_RNA))/ref_annot.gtf $@.collapsed.gtf;
+# 	# Foreach design and genes files
+# 	+if (($(BAM_GENE_COVERAGE_METRICS))); then \
+# 		for one_bed in $$(cat $*.list.genes) $*.design.bed; do \
+# 			if [ -s $$one_bed ]; then \
+# 				bed_subname="Design"; \
+# 				[ "$$one_bed" != "$*.design.bed" ] && bed_subname="Panel."$$(basename $$one_bed); \
+# 				echo "$(@D)/$(*F).validation.genes_coverage.$$bed_subname.log:" >> $@.mk; \
+# 				echo "	$(RNASEQC) $@.collapsed.gtf $< $(@D) --sample=$(*F).validation.genes_coverage.$$bed_subname --bed $$one_bed $(RNASEQC_PARAM) 1>$(@D)/$(*F).validation.genes_coverage.$$bed_subname.log 2>$(@D)/$(*F).validation.genes_coverage.$$bed_subname.err" >> $@.mk; \
+# 				echo "" >> $@.mk; \
+# 				list_of_rnaseqc_cmds=$$list_of_rnaseqc_cmds" $(@D)/$(*F).validation.genes_coverage.$$bed_subname.log"; \
+# 			fi; \
+# 		done; \
+# 		make -f $@.mk $$list_of_rnaseqc_cmds; \
+# 	fi;
+# 	rm -f $@.mk $@.collapsed.gtf;
+# 	echo "#[INFO] BAM Genes Coverage Metrics done" > $@;
+
 %.bam.metrics/metrics.genes_coverage: %.validation.bam %.bam.bai %.list.genes %.design.bed
 	# Create directory
 	mkdir -p $(@D);
-	touch $@;
-	touch $@.mk;
-	list_of_rnaseqc_cmds="";
-	# Collapse GTF file
-	$(PYTHON) $(STARK_FOLDER_BIN)/collapse_annotation.py $$(dirname $(GENOME_RNA))/ref_annot.gtf $@.collapsed.gtf;
-	# Foreach design and genes files
-	+if (($(BAM_GENE_COVERAGE_METRICS))); then \
-		for one_bed in $$(cat $*.list.genes) $*.design.bed; do \
-			if [ -s $$one_bed ]; then \
-				bed_subname="Design"; \
-				[ "$$one_bed" != "$*.design.bed" ] && bed_subname="Panel."$$(basename $$one_bed); \
-				echo "$(@D)/$(*F).validation.genes_coverage.$$bed_subname.log:" >> $@.mk; \
-				echo "	$(RNASEQC) $@.collapsed.gtf $< $(@D) --sample=$(*F).validation.genes_coverage.$$bed_subname --bed $$one_bed $(RNASEQC_PARAM) 1>$(@D)/$(*F).validation.genes_coverage.$$bed_subname.log 2>$(@D)/$(*F).validation.genes_coverage.$$bed_subname.err" >> $@.mk; \
-				echo "" >> $@.mk; \
-				list_of_rnaseqc_cmds=$$list_of_rnaseqc_cmds" $(@D)/$(*F).validation.genes_coverage.$$bed_subname.log"; \
-			fi; \
-		done; \
-		make -f $@.mk $$list_of_rnaseqc_cmds; \
+	if (($(BAM_GENE_COVERAGE_METRICS))); then \
+		$(RIKER) rna -i $< --gene-model $$(dirname $(GENOME_RNA))/ref_annot.gtf -r $(GENOME_RNA) -o $@ $(RIKER_RNA_PARAM) --threads $(THREADS_BY_SAMPLE) 1>$@.log 2>$@.err; \
 	fi;
-	rm -f $@.mk $@.collapsed.gtf;
 	echo "#[INFO] BAM Genes Coverage Metrics done" > $@;
 
 
@@ -343,73 +353,24 @@ MAX_CONCURRENT_HSMETRICS?=1
 MAX_CONCURRENT_HSMETRICS_RAM?=36g
 
 %.bam.metrics/metrics.picard: %.validation.bam %.validation.bam.bai %.empty.HsMetrics %.list.genes %.design.bed
-	# Create directory
 	mkdir -p $(@D)
-	touch $@
-	# Picard Metrics needs BED with Header and 3+3 fields!!!
-	for one_bed in $$(cat $*.list.genes) $*.design.bed; do \
-		if [ -s $$one_bed ]; then \
-			bed_subname="Design"; \
-			[ "$$one_bed" != "$*.design.bed" ] && bed_subname="Panel."$$(basename $$one_bed); \
-			# 4fields file \
-			awk -F"\t" '{print $$1"\t"$$2"\t"$$3"\t"$$4}' $$one_bed > $(@D)/$(*F).$$(basename $$one_bed).4fields.tmp ; \
-			# Clean bed with dict contig\
-			grep -Po 'SN:([^\t]*)' $(DICT) | cut -d: -f2 | sed "s/^/^/gi" | sed "s/$$/\t/gi" > $(@D)/$(*F).$$(basename $$one_bed).4fields.contig_from_dict ; \
-			grep -f $(@D)/$(*F).$$(basename $$one_bed).4fields.contig_from_dict $(@D)/$(*F).$$(basename $$one_bed).4fields.tmp > $(@D)/$(*F).$$(basename $$one_bed).4fields ; \
-			# BedToIntervalList \
-			$(JAVA) $(JAVA_FLAGS) -jar $(PICARD) BedToIntervalList -I $(@D)/$(*F).$$(basename $$one_bed).4fields -O $(@D)/$(*F).$$(basename $$one_bed).interval -SD $(DICT); \
-			# If bam is small enough (lower than MAX_VALIDATION_BAM_SIZE Kb), launch CollectHsMetrics the classic way \
-			# Otherwise increase RAM to MAX_CONCURRENT_HSMETRICS_RAM and limit command to MAX_CONCURRENT_HSMETRICS concurrent launches \
-			if [ $$(du $*.validation.bam | cut -f1) -lt $(MAX_VALIDATION_BAM_SIZE) ] ; then \
-				$(JAVA) $(JAVA_FLAGS) -jar $(PICARD) CollectHsMetrics -INPUT $*.validation.bam -OUTPUT $(@D)/$(*F).$$(basename $$one_bed).HsMetrics -R $(GENOME) -BAIT_INTERVALS $(@D)/$(*F).$$(basename $$one_bed).interval -TARGET_INTERVALS $(@D)/$(*F).$$(basename $$one_bed).interval -PER_TARGET_COVERAGE $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_target_coverage.tmp -PER_BASE_COVERAGE $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.tmp $(PICARD_CollectHsMetrics_PARAM) -VALIDATION_STRINGENCY SILENT 2>$(@D)/$(*F).$$(basename $$one_bed).HsMetrics.err ; \
-			else \
-				$(PYTHON3) $(STARK_FOLDER_BIN)/concurrency.py launch \
-					--cmd "$(JAVA) $$(echo $(JAVA_FLAGS) | sed -e 's/-Xmx[0-9]*[a-zA-Z]/-Xmx$(MAX_CONCURRENT_HSMETRICS_RAM)/') -jar $(PICARD) CollectHsMetrics -INPUT $*.validation.bam -OUTPUT $(@D)/$(*F).$$(basename $$one_bed).HsMetrics -R $(GENOME) -BAIT_INTERVALS $(@D)/$(*F).$$(basename $$one_bed).interval -TARGET_INTERVALS $(@D)/$(*F).$$(basename $$one_bed).interval -PER_TARGET_COVERAGE $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_target_coverage.tmp -PER_BASE_COVERAGE $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.tmp $(PICARD_CollectHsMetrics_PARAM) -VALIDATION_STRINGENCY SILENT 2>$(@D)/$(*F).$$(basename $$one_bed).HsMetrics.err" \
-					--lockfile_prefix $$(echo $*.validation.bam | xargs -0 dirname | xargs -0 dirname)/lockfile.HsMetrics. \
-					--target $(@D)/$(*F).$$(basename $$one_bed).HsMetrics \
-					--max_jobs $(MAX_CONCURRENT_HSMETRICS);\
-			fi; \
-			# If bed empty just touch \
-			touch $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_target_coverage.tmp ; \
-			touch $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.tmp ; \
-			# Flag HsMetrics per_target_coverage \
-			awk -f $(STARK_FOLDER_BIN)/per_target_coverage_flag.awk -F"\t" -v EXPECTED_DEPTH=$(EXPECTED_DEPTH) -v MINIMUM_DEPTH=$(MINIMUM_DEPTH) $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_target_coverage.tmp > $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_target_coverage.flags; \
-			# Flag HsMetrics per_target_coverage by FLAG \
-			echo "#chrom	start	stop	target	mean	min	max	count" > $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.MISS.tsv; \
-			cat $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.tmp | awk -F"\t" -v MISS=$(SEQUENCING_DEPTH) '($$4<MISS) {print $$1 "\t" $$2-1 "\t" $$2 "\t" $$3 "\t" $$4}' | $(BEDTOOLS) merge -c 4,5,5,5,5 -o distinct,mean,min,max,count >> $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.MISS.tsv 2>/dev/null; \
-			echo "#chrom	start	stop	target	mean	min	max	count" > $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.FAIL.tsv; \
-			cat $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.tmp | awk -F"\t" -v MISS=$(SEQUENCING_DEPTH) -v FAIL=$(MINIMUM_DEPTH) '($$4>=MISS && $$4<FAIL) {print $$1 "\t" $$2-1 "\t" $$2 "\t" $$3 "\t" $$4}' | $(BEDTOOLS) merge -c 4,5,5,5,5 -o distinct,mean,min,max,count >> $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.FAIL.tsv 2>/dev/null; \
-			echo "#chrom	start	stop	target	mean	min	max	count" > $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.WARN.tsv; \
-			cat $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.tmp | awk -F"\t" -v FAIL=$(MINIMUM_DEPTH) -v WARN=$(EXPECTED_DEPTH) '($$4>=FAIL && $$4<WARN) {print $$1 "\t" $$2-1 "\t" $$2 "\t" $$3 "\t" $$4}' | $(BEDTOOLS) merge -c 4,5,5,5,5 -o distinct,mean,min,max,count >> $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.WARN.tsv 2>/dev/null; \
-			echo "#chrom	start	stop	target	mean	min	max	count" > $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.PASS.tsv; \
-			cat $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.tmp | awk -F"\t" -v PASS=$(EXPECTED_DEPTH) '($$4>=PASS) {print $$1 "\t" $$2-1 "\t" $$2 "\t" $$3 "\t" $$4}' | $(BEDTOOLS) merge -c 4,5,5,5,5 -o distinct,mean,min,max,count >> $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.PASS.tsv 2>/dev/null; \
-			# Flag HsMetrics per_target_coverage in one BED file \
-			cat $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.tmp | awk -F"\t" -v MISS=$(SEQUENCING_DEPTH) -v FAIL=$(MINIMUM_DEPTH) -v WARN=$(EXPECTED_DEPTH) '($$4<MISS) {print $$1 "\t" $$2-1 "\t" $$2 "\t" $$3 "\t" $$4 "\t'$(MISS_COLOR_RGB)'\t+\tMISS" }' | $(BEDTOOLS) merge -c 4,5,7,2,3,6,8 -o distinct,mean,first,first,last,distinct,distinct >> $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.bed.tmp 2>/dev/null; \
-			cat $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.tmp | awk -F"\t" -v MISS=$(SEQUENCING_DEPTH) -v FAIL=$(MINIMUM_DEPTH) -v WARN=$(EXPECTED_DEPTH) '($$4>=MISS && $$4<FAIL) {print $$1 "\t" $$2-1 "\t" $$2 "\t" $$3 "\t" $$4 "\t'$(FAIL_COLOR_RGB)'\t+\tFAIL" }' | $(BEDTOOLS) merge -c 4,5,7,2,3,6,8 -o distinct,mean,first,first,last,distinct,distinct >> $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.bed.tmp 2>/dev/null; \
-			cat $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.tmp | awk -F"\t" -v MISS=$(SEQUENCING_DEPTH) -v FAIL=$(MINIMUM_DEPTH) -v WARN=$(EXPECTED_DEPTH) '($$4>=FAIL && $$4<WARN) {print $$1 "\t" $$2-1 "\t" $$2 "\t" $$3 "\t" $$4 "\t'$(WARN_COLOR_RGB)'\t+\tWARN" }' | $(BEDTOOLS) merge -c 4,5,7,2,3,6,8 -o distinct,mean,first,first,last,distinct,distinct >> $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.bed.tmp 2>/dev/null; \
-			cat $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.tmp | awk -F"\t" -v MISS=$(SEQUENCING_DEPTH) -v FAIL=$(MINIMUM_DEPTH) -v WARN=$(EXPECTED_DEPTH) '($$4>=WARN) {print $$1 "\t" $$2-1 "\t" $$2 "\t" $$3 "\t" $$4 "\t'$(PASS_COLOR_RGB)'\t+\tPASS" }' | $(BEDTOOLS) merge -c 4,5,7,2,3,6,8 -o distinct,mean,first,first,last,distinct,distinct >> $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.bed.tmp 2>/dev/null; \
-			$(BEDTOOLS) sort -i $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.bed.tmp | cut -f1-10 > $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.bed; \
-			# Copy Design bed \
-			cp -p $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.bed $(@D)/$(*F).validation.flags.$$bed_subname.bed; \
-			# HsMetrics per_target_coverage compression file file \
-			$(GZ) -p $(THREADS_BY_SAMPLE) -c $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.tmp > $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.gz; \
-			rm $(@D)/$(*F).$$(basename $$one_bed).4fields* $(@D)/$(*F).$$(basename $$one_bed).interval $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_target_coverage.tmp $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.tmp $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_base_coverage.bed.tmp; \
-		else \
-			# BED empty \
-			echo "#" > $(@D)/$(*F).$$(basename $$one_bed).HsMetrics.per_target_coverage.flags; \
-			cp $*.empty.HsMetrics $(@D)/$(*F).$$(basename $$one_bed).HsMetrics; \
-			echo "#[WARNING] BAM PICARD Metrics warning. Empty HsMetrics file generated. See '$(@D)/$(*F).$$(basename $$one_bed).HsMetrics.err'" >> $@; \
-		fi; \
-		if [ ! -s $(@D)/$(*F).$$(basename $$one_bed).HsMetrics ]; then \
-			echo "#[ERROR] BAM PICARD Metrics failed. See '$(@D)/$(*F).$$(basename $$one_bed).HsMetrics.err'" >> $@; \
-			# Exit to fail rule \
-			exit_0; \
-		else \
-			echo "#[INFO] BAM PICARD Metrics done. HsMetrics file generated. See '$(@D)/$(*F).$$(basename $$one_bed).HsMetrics'" >> $@; \
-		fi \
-	done;
-	echo "#[INFO] BAM PICARD Metrics done" >> $@
-
+	JAVA="$(JAVA)" JAVA_FLAGS="$(JAVA_FLAGS) -XX:+UseG1GC" PICARD="$(PICARD)" \
+	PICARD_CollectHsMetrics_PARAM="$(PICARD_CollectHsMetrics_PARAM)" \
+	RIKER="$(RIKER)" RIKER_PARAM="$(RIKER_PARAM)" \
+	PYTHON3="$(PYTHON3)" GZ="$(GZ)" THREADS_BY_SAMPLE="$(THREADS_BY_SAMPLE)" \
+	STARK_FOLDER_BIN="$(STARK_FOLDER_BIN)" \
+	EXPECTED_DEPTH="$(EXPECTED_DEPTH)" MINIMUM_DEPTH="$(MINIMUM_DEPTH)" SEQUENCING_DEPTH="$(SEQUENCING_DEPTH)" \
+	MISS_COLOR_RGB="$(MISS_COLOR_RGB)" FAIL_COLOR_RGB="$(FAIL_COLOR_RGB)" \
+	WARN_COLOR_RGB="$(WARN_COLOR_RGB)" PASS_COLOR_RGB="$(PASS_COLOR_RGB)" \
+	MAX_VALIDATION_BAM_SIZE="$(MAX_VALIDATION_BAM_SIZE)" \
+	MAX_CONCURRENT_HSMETRICS="$(MAX_CONCURRENT_HSMETRICS)" \
+	MAX_CONCURRENT_HSMETRICS_RAM="$(MAX_CONCURRENT_HSMETRICS_RAM)" \
+	THREADS="$(THREADS_BY_ALIGNER)" \
+	TOOL="RIKER" \
+	$(STARK_FOLDER_BIN)/hsmetrics.sh \
+		--bam $*.validation.bam --sample $(*F) --outdir $(@D) --log $@ \
+		--genes-list $*.list.genes --design-bed $*.design.bed \
+		--empty-hsmetrics $*.empty.HsMetrics --dict $(DICT) --genome $(GENOME)
 
 
 
@@ -609,7 +570,6 @@ MAX_CONCURRENT_HSMETRICS_RAM?=36g
 		fi ; \
 		# TSV \
 		$(HOWARD) convert $(HOWARD_CONFIG_OPTIONS) --input=$@.$$bed_subname.vcf --output=$@.$$bed_subname.tsv --explode_infos --explode_infos_fields="$(HOWARD_REPORT_INFOS_FIELDS)"; \
-		#$(HOWARD) query $(HOWARD_CONFIG_OPTIONS) --input=$@.$$bed_subname.vcf --output=$@.$$bed_subname.tsv --query="SELECT \"#CHROM\", POS, REF, ALT,  FROM variants_view"; \
 		touch $@.$$bed_subname.tsv; \
 		# HOWARD STATS \
 		$(HOWARD) stats $(HOWARD_CONFIG_OPTIONS) --input=$@.$$bed_subname.vcf --stats_md=$@.$$bed_subname.stats.md --stats_json=$@.$$bed_subname.stats.json --stats_html=$@.$$bed_subname.stats.html --annotations_stats; \

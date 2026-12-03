@@ -3954,7 +3954,7 @@ GENES_PANEL_NUM=0
 			if [ -s $GENES_PANEL_VCF ]; then
 
 				# Generate GENES_PANEL_REPORT_TSV
-				$HOWARD query --config=$HOWARD_CONFIG --threads=1 --input=$GENES_PANEL_VCF --output=$GENES_PANEL_REPORT_TSV --explode_infos --explode_infos_fields=NOMEN,PZFlag,PZScore --query="SELECT v.NOMEN, vv.SAMPLES.\"$SAMPLE\".GT, v.FILTER, v.PZFlag, v.PZScore, concat(v.\"#CHROM\", '-', v.POS, '-', v.REF, '-', v.ALT) AS ID FROM variants AS v JOIN variants_view AS vv ON (v.\"#CHROM\"=vv.\"#CHROM\" AND v.POS=vv.POS AND v.REF=vv.REF AND v.ALT=vv.ALT) ORDER BY v.PZFlag DESC, v.PZScore DESC LIMIT $TABLE_LIMIT_CUT" 1>/dev/null 2>/dev/null;
+				$HOWARD query --config=$HOWARD_CONFIG --threads=1 --input=$GENES_PANEL_VCF --output=$GENES_PANEL_REPORT_TSV --explode_infos --explode_infos_fields=NOMEN,PZFlag,PZScore --query="SELECT COALESCE(NULLIF(v.NOMEN, ''), concat(v.\"#CHROM\", '-', v.POS, '-', v.REF, '-', v.ALT)) AS NOMEN, vv.SAMPLES.\"$SAMPLE\".GT, v.FILTER, v.PZFlag, v.PZScore, concat(v.\"#CHROM\", '-', v.POS, '-', v.REF, '-', v.ALT) AS ID FROM variants AS v JOIN variants_view AS vv ON (v.\"#CHROM\"=vv.\"#CHROM\" AND v.POS=vv.POS AND v.REF=vv.REF AND v.ALT=vv.ALT) ORDER BY v.PZFlag DESC, v.PZScore DESC LIMIT $TABLE_LIMIT_CUT" #1>/dev/null 2>/dev/null;
 
 				cp $GENES_PANEL_REPORT_TSV $HTMLFILE_ANNEX_GENES_PANEL_VARIANTS_TSV
 
