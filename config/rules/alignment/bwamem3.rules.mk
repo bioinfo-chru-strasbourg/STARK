@@ -28,7 +28,7 @@ MK_DATE=29/11/2026
 # Options
 
 # BWA MEM flags to set specific parameters (see BWA help)
-BWAMEM3_FLAGS?=-C -M --fast
+BWAMEM3_FLAGS?=-C -M -m 10 -y 0
 
 # Add flag to post alignment samtools view to remove specific reads (e.g. secondary -F 0x100, supplementary -F 0x800)
 BWAMEM3_SAMTOOLS_FILTER_FLAG?=
@@ -36,7 +36,7 @@ BWAMEM3_SAMTOOLS_FILTER_FLAG?=
 # Memory management
 # Use a minimum of 16 Go per BWA MEM process
 # The calculation of MAX_CONCURRENT_ALIGNMENTS_BWAMEM is done to avoid overloading the system memory
-BWAMEM3_MIN_MEM?=24
+BWAMEM3_MIN_MEM?=12
 MAX_CONCURRENT_ALIGNMENTS_BWAMEM3?=$(shell if [ $(shell echo "$(MEMTOTAL_IN_GO)/$(BWAMEM3_MIN_MEM)/$(NB_ALIGNERS)" | bc) -lt 1 ]; then echo 1; else echo "$(MEMTOTAL_IN_GO)/$(BWAMEM3_MIN_MEM)/$(NB_ALIGNERS)" | bc; fi)
 
 # Threads per BWA MEM3 process
