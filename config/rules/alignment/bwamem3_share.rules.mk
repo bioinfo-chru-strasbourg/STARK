@@ -36,13 +36,7 @@ BWAMEM3_SHARE_SAMTOOLS_FILTER_FLAG?=
 
 
 # Rule
-%.bwamem3_share$(POST_ALIGNMENT).bam: %.R1$(POST_SEQUENCING).fastq.gz %.R2$(POST_SEQUENCING).fastq.gz
-	# List of FASTQs
-	if (($$($(UNGZ) -c $*.R2.fastq.gz | head -n 1 | wc -l))); then \
-		echo "$*.R1$(POST_SEQUENCING).fastq.gz $*.R2$(POST_SEQUENCING).fastq.gz" > $@.fastq_list; \
-	else \
-		echo "$*.R1$(POST_SEQUENCING).fastq.gz" > $@.fastq_list; \
-	fi;
+%.bwamem3_share$(POST_ALIGNMENT).bam: %.fastq_list
 	# Share memory with bwamem3 shm tool
 	$(PYTHON3) $(STARK_FOLDER_BIN)/concurrency.py launch \
 		--cmd "$(BWA3) shm $(GENOME)" \
@@ -51,7 +45,7 @@ BWAMEM3_SHARE_SAMTOOLS_FILTER_FLAG?=
 		--max_jobs 1;
 	# Alignment
 	$(PYTHON3) $(STARK_FOLDER_BIN)/concurrency.py launch \
-		--cmd "$(BWA3) mem $(BWAMEM3_SHARE_FLAGS) -t $(THREADS_BY_ALIGNER) -R '@RG\tID:1\tPL:ILLUMINA\tPU:PU\tLB:001\tSM:$(*F)' $(GENOME) $$(cat $@.fastq_list) | $(SAMTOOLS) view $(BWAMEM3_SHARE_SAMTOOLS_FILTER_FLAG) -h --threads $(THREADS_SAMTOOLS) | $(SAMTOOLS) sort -l 1 -O BAM -o $@.tmp.bam -T $@.SAMTOOLS_PREFIX --threads $(THREADS_SAMTOOLS)" \
+		--cmd "$(BWA3) mem $(BWAMEM3_SHARE_FLAGS) -t $(THREADS_BY_ALIGNER) -R '@RG\tID:1\tPL:ILLUMINA\tPU:PU\tLB:001\tSM:$(*F)' $(GENOME) $$(cat $*.fastq_list) | $(SAMTOOLS) view $(BWAMEM3_SHARE_SAMTOOLS_FILTER_FLAG) -h --threads $(THREADS_SAMTOOLS) | $(SAMTOOLS) sort -l 1 -O BAM -o $@.tmp.bam -T $@.SAMTOOLS_PREFIX --threads $(THREADS_SAMTOOLS)" \
 		--lockfile_prefix $$(echo $@ | xargs -0 dirname | xargs -0 dirname)/lockfile.bwamem3_share. \
 		--target $@ \
 		--max_jobs $(THREADS);
@@ -68,7 +62,7 @@ BWAMEM3_SHARE_SAMTOOLS_FILTER_FLAG?=
 	# Quick check the generated BAM file for validity
 	$(SAMTOOLS) quickcheck -v "$@" || { status=$$?; rm -f "$@"; exit $$status; }
 	# Clean
-	-rm $@.tmp.bam $@.fastq_list
+	-rm $@.tmp.bam
 	# Check if all BAM files are generated, if yes, unload BWAMEM3 genome from shared memory to free up memory for other processes. This is done to avoid keeping the BWAMEM3 genome in memory if all alignments are done, and to free up memory for other processes that may need it.
 	if (( $$(ls $$(echo $(BAM) | tr " " "\n" | grep "bwamem3_share.bam$$" | sort -u | sed 's/bwamem3_share.bam$$/bwamem3_share.bam.tmp.done/gi') | wc -w) == $$(echo $$(echo $(BAM) | tr " " "\n" | grep "bwamem3_share.bam$$" | sort -u) | wc -w) )); then \
 		echo "All BWAMEM3 BAM files are generated, unloading BWAMEM3 genome from shared memory..."; \

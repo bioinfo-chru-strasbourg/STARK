@@ -725,7 +725,7 @@ if (($APPLICATIONS_INFOS)); then
 
 			#FIELD_SEP="\t"
 			if ! APP_INFOS=$(source_app "$STARK_FOLDER_APPS/$ENV_DEF"; 
-			echo -e "$APP_RELEASE\t$APP_DESCRIPTION\t$APP_GROUP\t$APP_PROJECT\t$FOLDER_RUN\t$FOLDER_RESULTS\t$FOLDER_REPOSITORY\t$FOLDER_ARCHIVES\t$FOLDER_FAVORITES\t$PIPELINES\t$POST_SEQUENCING_STEPS\t$POST_ALIGNMENT_STEPS\t$POST_CALLING_STEPS\t$POST_ANNOTATION_STEPS\t$HOWARD_ANNOTATION_REPORT"); then
+			echo -e "$APP_RELEASE\t$APP_DESCRIPTION\t$APP_GROUP\t$APP_PROJECT\t$FOLDER_RUN\t$FOLDER_RESULTS\t$FOLDER_REPOSITORY\t$FOLDER_ARCHIVES\t$FOLDER_FAVORITES\t$PIPELINES\t$POST_ALIGNMENT_STEPS\t$POST_CALLING_STEPS\t$POST_ANNOTATION_STEPS\t$HOWARD_ANNOTATION_REPORT"); then
 			 	echo "#[ERROR] Application '$ENV_DEF' error";
 			 	exit 1
 			fi
@@ -739,11 +739,10 @@ if (($APPLICATIONS_INFOS)); then
 			FOLDER_ARCHIVES=$(echo -e "$APP_INFOS" | awk -F'\t' '{print $8}')
 			FOLDER_FAVORITES=$(echo -e "$APP_INFOS" | awk -F'\t' '{print $9}')
 			PIPELINES=$(echo -e "$APP_INFOS" | awk -F'\t' '{print $10}')
-			POST_SEQUENCING_STEPS=$(echo -e "$APP_INFOS" | awk -F'\t' '{print $11}')
-			POST_ALIGNMENT_STEPS=$(echo -e "$APP_INFOS" | awk -F'\t' '{print $12}')
-			POST_CALLING_STEPS=$(echo -e "$APP_INFOS" | awk -F'\t' '{print $13}')
-			POST_ANNOTATION_STEPS=$(echo -e "$APP_INFOS" | awk -F'\t' '{print $14}')
-			HOWARD_ANNOTATION_REPORT=$(echo -e "$APP_INFOS" | awk -F'\t' '{print $15}')
+			POST_ALIGNMENT_STEPS=$(echo -e "$APP_INFOS" | awk -F'\t' '{print $11}')
+			POST_CALLING_STEPS=$(echo -e "$APP_INFOS" | awk -F'\t' '{print $12}')
+			POST_ANNOTATION_STEPS=$(echo -e "$APP_INFOS" | awk -F'\t' '{print $13}')
+			HOWARD_ANNOTATION_REPORT=$(echo -e "$APP_INFOS" | awk -F'\t' '{print $14}')
 
 			[ -z "$APP_DESCRIPTION" ] && APP_DESCRIPTION="-";
 			[ -z "$APP_GROUP" ] && APP_GROUP="UNKNOWN";
@@ -768,7 +767,6 @@ if (($APPLICATIONS_INFOS)); then
 				# echo "#[INFO]    FAVORITES               $FOLDER_FAVORITES";
 				echo "#[INFO]    PIPELINES              $PIPELINES "
 				echo "#[INFO]    ANNOTATIONS            $HOWARD_ANNOTATION_REPORT "
-				echo "#[INFO]    POST SEQUENCING STEPS  $POST_SEQUENCING_STEPS "
 				echo "#[INFO]    POST ALIGNMENT STEPS   $POST_ALIGNMENT_STEPS "
 				echo "#[INFO]    POST CALLING STEPS     $POST_CALLING_STEPS "
 				echo "#[INFO]    POST ANNOTATION STEPS  $POST_ANNOTATION_STEPS "

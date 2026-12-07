@@ -22,12 +22,12 @@ BOWTIE_FLAGS?=
 
 
 # Rule
-%.bowtie$(POST_ALIGNMENT).sam: %.R1$(POST_SEQUENCING).fastq.gz %.R2$(POST_SEQUENCING).fastq.gz
+%.bowtie$(POST_ALIGNMENT).sam: %.R1.fastq.gz %.R2.fastq.gz
 	# Uncompress FASTQ
-	$(UNGZ) -p $(THREADS_BY_SAMPLE) -c $*.R1$(POST_SEQUENCING).fastq.gz > $*.R1$(POST_SEQUENCING).for_bowtie.fastq
-	$(UNGZ) -p $(THREADS_BY_SAMPLE) -c $*.R2$(POST_SEQUENCING).fastq.gz > $*.R2$(POST_SEQUENCING).for_bowtie.fastq
-	$(BOWTIE) -x $$($(GENOME) | sed -e 's/\.fa$$//gi') -1 $*.R1$(POST_SEQUENCING).for_bowtie.fastq -2 $*.R2$(POST_SEQUENCING).for_bowtie.fastq -S $@.aligned.sam -p $(THREADS_BY_ALIGNER) --sam-append-comment $(BOWTIE_FLAGS)
-	-rm -f $*.R1$(POST_SEQUENCING).for_bowtie.fastq $*.R2$(POST_SEQUENCING).for_bowtie.fastq
+	$(UNGZ) -p $(THREADS_BY_SAMPLE) -c $*.R1.fastq.gz > $*.R1.for_bowtie.fastq
+	$(UNGZ) -p $(THREADS_BY_SAMPLE) -c $*.R2.fastq.gz > $*.R2.for_bowtie.fastq
+	$(BOWTIE) -x $$($(GENOME) | sed -e 's/\.fa$$//gi') -1 $*.R1.for_bowtie.fastq -2 $*.R2.for_bowtie.fastq -S $@.aligned.sam -p $(THREADS_BY_ALIGNER) --sam-append-comment $(BOWTIE_FLAGS)
+	-rm -f $*.R1.for_bowtie.fastq $*.R2.for_bowtie.fastq
 	# AddOrReplaceReadGroups
 	if (($$($(SAMTOOLS) view $@.aligned.sam -H | grep "^@RG" -c))); then \
 		echo "# BAM $@.aligned.sam with read group"; \

@@ -915,26 +915,6 @@ export FASTQ_PROCESSED_STEPS
 
 
 
-# POST SEQUENCING STEPS (default '')
-# All steps and before alignment
-# This sequence correspond to the FASTQ file processing before the alignemnt (trimming...)
-# Format: "step1 step2 step3"
-# The steps are defined as makefiles rules
-# Check available steps by using the command: STARK --pipelines_infos
-# Available steps (not up-to-date):
-# Usually:
-#    "" nothing to do
-
-if [ -z "$POST_SEQUENCING_STEPS" ]; then
-	POST_SEQUENCING_STEPS=""
-fi;
-
-# Create POST_ALIGNEMENT variable
-[ "$(echo $POST_SEQUENCING_STEPS | sed 's/[[:blank:]]*$//' | sed 's/^[[:blank:]]*//')" != "" ] && POST_SEQUENCING="."$(echo $POST_SEQUENCING_STEPS | tr "," " " | tr "." " " | tr " " "\n" | sed '/^$/d' | tac  | tr "\n" " " | sed s/\.$//g | tr " " ".") || POST_SEQUENCING=""
-export POST_SEQUENCING
-
-
-
 # POST ALIGNEMENT STEPS (default "sorting realignment clipping compress")
 # All steps after alignement and before calling
 # This sequence correspond to the BAM file generated jsut after the alignemnt
@@ -1603,7 +1583,7 @@ RULES+=" "$(ls $RULES_APP/*.rules.mk 2>/dev/null | tr '\n' ' ')
 #    - beware of similar rules and file names within subfolders pipelines rules
 #    - if a pipeline rule is a common rule (e.g. for vcf filtration which is a rule used in multiple steps), just do not create file, or let it empty
 #    - use "_" to gather rules 
-for rule in $(echo $PIPELINES" "$POST_SEQUENCING_STEPS" "$POST_ALIGNMENT_STEPS" "$POST_CALLING_STEPS" "$POST_ANNOTATION_STEPS" "$POST_CALLING_MERGING_STEPS | tr '.' ' ' | sort -u); do 
+for rule in $(echo $PIPELINES" "$POST_ALIGNMENT_STEPS" "$POST_CALLING_STEPS" "$POST_ANNOTATION_STEPS" "$POST_CALLING_MERGING_STEPS | tr '.' ' ' | sort -u); do 
 	rule_root=$(echo $rule | cut -d_ -f1)
 	# Add root rule file
 	RULES+=" "$(find $STARK_FOLDER_RULES/*/ -name $rule_root.rules.mk | tr '\n' ' ')

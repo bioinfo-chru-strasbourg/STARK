@@ -1,0 +1,20 @@
+#!/bin/bash
+
+# DEFAULT ENV
+######################
+# No default environment is sourced for this plugapp
+#source $CONFIG_DEFAULT_APP
+
+
+# APPLICATION INFOS
+#####################
+APP_NAME="BWAMEM3"
+APP_RELEASE="1.0"
+APP_DESCRIPTION="PlugAPP to change the alignment pipeline to BWAMEM3"
+
+
+# ANALYSIS PARAMETERS
+#######################
+
+# PIPELINES
+PIPELINES=$(echo "$PIPELINES" | sed -E 's/(^| )[^.]+/\1bwamem3/g')

@@ -95,17 +95,6 @@ PIPELINES="bwamem.gatkHC.howard"
 # - "snpeff" (SnpEff annotator)
 #ANNOTATORS="howard"
 
-# POST_SEQUENCING_STEPS
-# Post-sequencing steps are the steps to be executed after FASTQ processing and before alignment.
-# The steps are defined as makefiles rules.
-# Check available steps by using the command "STARK --pipelines_infos".
-# Format: "step1 step2 step3"
-# Default: ""
-# Available steps (not up-to-date):
-# Examples:
-#    "" (nothing to do)
-POST_SEQUENCING_STEPS=""
-
 # POST_ALIGNMENT_STEPS
 # Post-alignment steps are the steps to be executed after alignment and before calling.
 # This sequence correspond to a BAM file processing just after the alignment.

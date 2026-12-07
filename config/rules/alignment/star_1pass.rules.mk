@@ -43,7 +43,7 @@ STAR_1PASS_FLAGS?= \
 
 # Raw alignemnt with STAR
 # File star_raw.bam is an intermediate file
-%.star_1pass.star_raw.bam: %.R1$(POST_SEQUENCING).fastq.gz %.R2$(POST_SEQUENCING).fastq.gz $(GENOME_RNA).star.idx
+%.star_1pass.star_raw.bam: %.fastq_list $(GENOME_RNA).star.idx
 	# Create metrics folder
 	mkdir -p $*.star_1pass.bam.metrics/$(*F).star_raw.bam.metrics;
 	# Load STAR genome into shared memory to speed up alignments. This rule is used as a prerequisite for STAR alignments to ensure that the genome is loaded into memory before launching STAR alignments.
@@ -58,7 +58,7 @@ STAR_1PASS_FLAGS?= \
 		--cmd "$(STAR) --genomeDir $(GENOME_RNA).star.idx \
 			--genomeLoad LoadAndKeep \
 			--runThreadN $(THREADS_BY_ALIGNER) \
-			--readFilesIn $*.R1$(POST_SEQUENCING).fastq.gz $*.R2$(POST_SEQUENCING).fastq.gz \
+			--readFilesIn $$(cat $*.fastq_list) \
 			--readFilesCommand '$(UNGZ) -c' \
 			--outFileNamePrefix $*.star_1pass.bam.metrics/$(*F).star_raw.bam.metrics/$(*F).star_raw. \
 			--outSAMattrRGline ID:1 PL:ILLUMINA PU:PU LB:001 \"SM:$(*F)\" \

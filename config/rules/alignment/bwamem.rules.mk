@@ -41,16 +41,10 @@ THREADS_BWAMEM?=$(shell echo " if ($(MAX_CONCURRENT_ALIGNMENTS_BWAMEM)<$(NB_SAMP
 
 
 # Rule
-%.bwamem$(POST_ALIGNMENT).bam: %.R1$(POST_SEQUENCING).fastq.gz %.R2$(POST_SEQUENCING).fastq.gz
-	# List of FASTQs
-	if (($$($(UNGZ) -c $*.R2.fastq.gz | head -n 1 | wc -l))); then \
-		echo "$*.R1$(POST_SEQUENCING).fastq.gz $*.R2$(POST_SEQUENCING).fastq.gz" > $@.fastq_list; \
-	else \
-		echo "$*.R1$(POST_SEQUENCING).fastq.gz" > $@.fastq_list; \
-	fi;
+%.bwamem$(POST_ALIGNMENT).bam: %.fastq_list
 	# Alignment and sorting
 	$(PYTHON3) $(STARK_FOLDER_BIN)/concurrency.py launch \
-		--cmd "$(BWA) mem $(BWAMEM_FLAGS) -t $(THREADS_BWAMEM) -R '@RG\tID:1\tPL:ILLUMINA\tPU:PU\tLB:001\tSM:$(*F)' $(GENOME) $$(cat $@.fastq_list) | $(SAMTOOLS) view $(BWAMEM_SAMTOOLS_FILTER_FLAG) -h --threads $(THREADS_SAMTOOLS) | $(SAMTOOLS) sort -l 1 -O BAM -o $@.tmp.bam -T $@.SAMTOOLS_PREFIX --threads $(THREADS_SAMTOOLS)" \
+		--cmd "$(BWA) mem $(BWAMEM_FLAGS) -t $(THREADS_BWAMEM) -R '@RG\tID:1\tPL:ILLUMINA\tPU:PU\tLB:001\tSM:$(*F)' $(GENOME) $$(cat $*.fastq_list) | $(SAMTOOLS) view $(BWAMEM_SAMTOOLS_FILTER_FLAG) -h --threads $(THREADS_SAMTOOLS) | $(SAMTOOLS) sort -l 1 -O BAM -o $@.tmp.bam -T $@.SAMTOOLS_PREFIX --threads $(THREADS_SAMTOOLS)" \
 		--lockfile_prefix $$(echo $@ | xargs -0 dirname | xargs -0 dirname)/lockfile.bwamem. \
 		--target $@ \
 		--max_jobs $(MAX_CONCURRENT_ALIGNMENTS_BWAMEM);
@@ -65,7 +59,7 @@ THREADS_BWAMEM?=$(shell echo " if ($(MAX_CONCURRENT_ALIGNMENTS_BWAMEM)<$(NB_SAMP
 	# Quick check the generated BAM file for validity
 	$(SAMTOOLS) quickcheck -v "$@" || { status=$$?; rm -f "$@"; exit $$status; }
 	# Clean
-	-rm $@.tmp.bam $@.fastq_list
+	-rm $@.tmp.bam
 
 
 # Documentation

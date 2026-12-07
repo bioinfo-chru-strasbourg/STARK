@@ -160,21 +160,6 @@ A corresponding rules file should exist for each annotator.
   - `"howard"` (HOWARD annotator)
   - `"snpeff"` (SnpEff annotator)
 
-### POST_SEQUENCING_STEPS
-
-Post-sequencing steps are the steps to be executed after FASTQ processing and before alignment.
-The steps are defined as makefiles rules.
-Check available steps by using the command `STARK --pipelines_infos`.
-
-- Format: "step1 step2 step3"
-
-- Default: `""` (nothing to do)
-
-- Available steps (not up-to-date):
-
-- Examples:
-  - `""` (nothing to do)
-
 ### POST_ALIGNMENT_STEPS
 
 Post-alignment steps are the steps to be executed after alignment and before calling.

@@ -476,7 +476,6 @@ The demultiplexing step makes it possible to extract the reads (FASTQ) from the 
 BARCODE_MISMATCHES=1          # Number of mismatches for each read
 DETECT_ADAPTER_FOR_PE=0       # Auto-detection of paired-end adapters
 FASTQ_QUALITY_FILTERING=""    # Read quality threshold
-POST_SEQUENCING_STEPS=""      # Post sequencing steps
 ```
 
 #### Pipelines and post-processing
