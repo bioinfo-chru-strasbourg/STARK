@@ -1740,7 +1740,6 @@ for RUU in $RUN_UNIQ; do
 	log_prefix "INFO" "GROUP                     $SAMPLE_GROUP" "$LOGGING_STYLE"
 	log_prefix "INFO" "PROJECT                   $SAMPLE_PROJECT" "$LOGGING_STYLE"
 	log_prefix "INFO" "PIPELINES                 $PIPELINES" "$LOGGING_STYLE"
-	log_prefix "INFO" "POST SEQUENCING           $(echo $POST_SEQUENCING | tr "." "\n" | tac | tr "\n" " " )""" "$LOGGING_STYLE"
 	log_prefix "INFO" "POST ALIGNMENT            $(echo $POST_ALIGNMENT | tr "." "\n" | tac | tr "\n" " " )""" "$LOGGING_STYLE"
 	log_prefix "INFO" "POST CALLING              $(echo $POST_CALLING | tr "." "\n" | tac | tr "\n" " " )""" "$LOGGING_STYLE"
 	log_prefix "INFO" "POST CALLING MERGING      $(echo $POST_CALLING_MERGING | tr "." "\n" | tac | tr "\n" " " )""" "$LOGGING_STYLE"

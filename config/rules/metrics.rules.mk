@@ -255,9 +255,13 @@ BAM_VALIDATION_COMPRESSION?=4
 	# Create directory
 	mkdir -p $(@D);
 	if (($(BAM_GENE_COVERAGE_METRICS))); then \
-		$(RIKER) rna -i $< --gene-model $$(dirname $(GENOME_RNA))/ref_annot.gtf -r $(GENOME_RNA) -o $@ $(RIKER_RNA_PARAM) --threads $(THREADS_BY_SAMPLE) 1>$@.log 2>$@.err; \
+		if ! $(RIKER) rna -i $< --gene-model $$(dirname $(GENOME_RNA))/ref_annot.gtf -r $(GENOME_RNA) -o $@ $(RIKER_RNA_PARAM) --threads $(THREADS_BY_SAMPLE) 1>$@.log 2>$@.err; then \
+			echo "#[ERROR] RIKER RNA analysis failed." >> $@; \
+		else \
+			echo "#[INFO] RIKER RNA analysis succeeded." >> $@; \
+		fi; \
 	fi;
-	echo "#[INFO] BAM Genes Coverage Metrics done" > $@;
+	echo "#[INFO] BAM Genes Coverage Metrics done" >> $@;
 
 
 
@@ -354,23 +358,29 @@ MAX_CONCURRENT_HSMETRICS_RAM?=36g
 
 %.bam.metrics/metrics.picard: %.validation.bam %.validation.bam.bai %.empty.HsMetrics %.list.genes %.design.bed
 	mkdir -p $(@D)
-	JAVA="$(JAVA)" JAVA_FLAGS="$(JAVA_FLAGS) -XX:+UseG1GC" PICARD="$(PICARD)" \
-	PICARD_CollectHsMetrics_PARAM="$(PICARD_CollectHsMetrics_PARAM)" \
-	RIKER="$(RIKER)" RIKER_PARAM="$(RIKER_PARAM)" \
-	PYTHON3="$(PYTHON3)" GZ="$(GZ)" THREADS_BY_SAMPLE="$(THREADS_BY_SAMPLE)" \
-	STARK_FOLDER_BIN="$(STARK_FOLDER_BIN)" \
-	EXPECTED_DEPTH="$(EXPECTED_DEPTH)" MINIMUM_DEPTH="$(MINIMUM_DEPTH)" SEQUENCING_DEPTH="$(SEQUENCING_DEPTH)" \
-	MISS_COLOR_RGB="$(MISS_COLOR_RGB)" FAIL_COLOR_RGB="$(FAIL_COLOR_RGB)" \
-	WARN_COLOR_RGB="$(WARN_COLOR_RGB)" PASS_COLOR_RGB="$(PASS_COLOR_RGB)" \
-	MAX_VALIDATION_BAM_SIZE="$(MAX_VALIDATION_BAM_SIZE)" \
-	MAX_CONCURRENT_HSMETRICS="$(MAX_CONCURRENT_HSMETRICS)" \
-	MAX_CONCURRENT_HSMETRICS_RAM="$(MAX_CONCURRENT_HSMETRICS_RAM)" \
-	THREADS="$(THREADS_BY_ALIGNER)" \
-	TOOL="RIKER" \
-	$(STARK_FOLDER_BIN)/hsmetrics.sh \
-		--bam $*.validation.bam --sample $(*F) --outdir $(@D) --log $@ \
-		--genes-list $*.list.genes --design-bed $*.design.bed \
-		--empty-hsmetrics $*.empty.HsMetrics --dict $(DICT) --genome $(GENOME)
+	if ! JAVA="$(JAVA)" JAVA_FLAGS="$(JAVA_FLAGS) -XX:+UseG1GC" PICARD="$(PICARD)" \
+		PICARD_CollectHsMetrics_PARAM="$(PICARD_CollectHsMetrics_PARAM)" \
+		RIKER="$(RIKER)" RIKER_PARAM="$(RIKER_PARAM)" \
+		PYTHON3="$(PYTHON3)" GZ="$(GZ)" THREADS_BY_SAMPLE="$(THREADS_BY_SAMPLE)" \
+		STARK_FOLDER_BIN="$(STARK_FOLDER_BIN)" \
+		EXPECTED_DEPTH="$(EXPECTED_DEPTH)" MINIMUM_DEPTH="$(MINIMUM_DEPTH)" SEQUENCING_DEPTH="$(SEQUENCING_DEPTH)" \
+		MISS_COLOR_RGB="$(MISS_COLOR_RGB)" FAIL_COLOR_RGB="$(FAIL_COLOR_RGB)" \
+		WARN_COLOR_RGB="$(WARN_COLOR_RGB)" PASS_COLOR_RGB="$(PASS_COLOR_RGB)" \
+		MAX_VALIDATION_BAM_SIZE="$(MAX_VALIDATION_BAM_SIZE)" \
+		MAX_CONCURRENT_HSMETRICS="$(MAX_CONCURRENT_HSMETRICS)" \
+		MAX_CONCURRENT_HSMETRICS_RAM="$(MAX_CONCURRENT_HSMETRICS_RAM)" \
+		THREADS="$(THREADS_BY_ALIGNER)" \
+		TOOL="RIKER" \
+		$(STARK_FOLDER_BIN)/hsmetrics.sh \
+			--bam $*.validation.bam --sample $(*F) --outdir $(@D) --log $@ \
+			--genes-list $*.list.genes --design-bed $*.design.bed \
+			--empty-hsmetrics $*.empty.HsMetrics --dict $(DICT) --genome $(GENOME); \
+	then \
+		echo "#[ERROR] HsMetrics failed." >> $@; \
+	else \
+		echo "#[INFO] HsMetrics succeeded." >> $@; \
+	fi;
+	echo "#[INFO] HsMetrics done." >> $@;
 
 
 
@@ -469,7 +479,7 @@ MAX_CONCURRENT_HSMETRICS_RAM?=36g
 			echo -e "#Depth\tCoveredBases\tTotalBases\tPercent" > $(@D)/$(*F).$$(basename $$one_bed).coverage; \
 			$(UNGZ) -p $(THREADS_BY_SAMPLE) -c $(@D)/$(*F).$$bedfile_name.HsMetrics.per_base_coverage.gz | awk 'NR!=1{print $$4"\t"$$3}' | \
 			awk -v MDP=$$(echo $(COVERAGE_CRITERIA) | tr "," "\n" | sort -n | tail -n 1)  '{SUM++} { if ($$1>MDP) {DP[MDP]++} else {DP[$$1]++} } END { for (i=MDP; i>=0; i-=1) {print i" "DP[i]" SUM"SUM}}' | \
-			sort -g -r | awk -v COVERAGE_CRITERIA=$(COVERAGE_CRITERIA) '{SUM+=$$2} {CUM[$$1]=SUM} {split(COVERAGE_CRITERIA,C,",")} END { for (j in C) {print C[j]"X\t"CUM[C[j]]"\t"SUM"\t"(CUM[C[j]]/SUM)} }' | \
+			sort -g -r | awk -v COVERAGE_CRITERIA=$(COVERAGE_CRITERIA) '{SUM+=$$2} {CUM[$$1]=SUM} {split(COVERAGE_CRITERIA,C,",")} END { for (j in C) {RATIO = (SUM != 0 ? CUM[C[j]] / SUM : 0);print C[j] "X\t" CUM[C[j]] "\t" SUM "\t" RATIO} }' | \
 			sort -g >> $(@D)/$(*F).$$bedfile_name.coverage; \
 			echo "#[INFO] SAMTOOLS depthbed and coverage with '"$$bedfile_name"' done. See '$(@D)/$(*F).$$bedfile_name.depthbed' and  '$(@D)/$(*F).$$bedfile_name.coverage'. " >> $@; \
 			if [ -s $(@D)/$(*F).$$bedfile_name.coverage ]; then \

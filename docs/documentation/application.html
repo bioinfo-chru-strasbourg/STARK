@@ -538,27 +538,6 @@ A corresponding rules file should exist for each annotator.</p>
 </ul>
 </li>
 </ul>
-<h3 id="post_sequencing_steps">POST_SEQUENCING_STEPS</h3>
-<p>Post-sequencing steps are the steps to be executed after FASTQ processing and before alignment.
-The steps are defined as makefiles rules.
-Check available steps by using the command <code>STARK --pipelines_infos</code>.</p>
-<ul>
-<li>
-<p>Format: &quot;step1 step2 step3&quot;</p>
-</li>
-<li>
-<p>Default: <code>&quot;&quot;</code> (nothing to do)</p>
-</li>
-<li>
-<p>Available steps (not up-to-date):</p>
-</li>
-<li>
-<p>Examples:</p>
-<ul>
-<li><code>&quot;&quot;</code> (nothing to do)</li>
-</ul>
-</li>
-</ul>
 <h3 id="post_alignment_steps">POST_ALIGNMENT_STEPS</h3>
 <p>Post-alignment steps are the steps to be executed after alignment and before calling.
 This sequence correspond to a BAM file processing just after the alignment.

@@ -69,6 +69,7 @@ CAP_SOFTCLIPTOQ0?=$(CAP_FOLDER)/CAP.SoftClipToQ0.pl
 	rm -f $< $<.bai;
 
 
+# BAM Chromosome List
 %.bam.chroms: %.bam %.bam.bai %.design.bed
 	# Generate the list of chromosomes to be used for variant calling based on the BAM file and design BED file
 	# This ensures that only chromosomes present in both the BAM file and the design BED file are considered for variant calling
@@ -92,6 +93,15 @@ CAP_SOFTCLIPTOQ0?=$(CAP_FOLDER)/CAP.SoftClipToQ0.pl
 	# Clean
 	rm -f $@.tmp*
 
+# BAM reduction
+GATKRR_FLAGS=
+%.reduced.bam: %.bam %.bam.bai
+	$(JAVA8) $(JAVA_FLAGS) -jar $(GATK3) $(GATKRR_FLAGS) -T ReduceReads -R $(GENOME) -I $< -o $@;
+
+
+
+# FASTQ
+#########
 
 # FASTQ Compression with GZIP
 %.fastq.gz: %.fastq
@@ -103,10 +113,14 @@ CAP_SOFTCLIPTOQ0?=$(CAP_FOLDER)/CAP.SoftClipToQ0.pl
 	$(JAVA) -jar $(PICARD) SamToFastq -INPUT $< -FASTQ $*.R1.fastq -SECOND_END_FASTQ $*.R2.fastq;
 
 
-# BAM reduction
-GATKRR_FLAGS=
-%.reduced.bam: %.bam %.bam.bai
-	$(JAVA8) $(JAVA_FLAGS) -jar $(GATK3) $(GATKRR_FLAGS) -T ReduceReads -R $(GENOME) -I $< -o $@;
+# FASTQ list
+%.fastq_list: %.R1.fastq.gz %.R2.fastq.gz
+	# List of FASTQs
+	if (($$($(UNGZ) -c $*.R2.fastq.gz | head -n 1 | wc -l))); then \
+		echo "$*.R1.fastq.gz $*.R2.fastq.gz" > $@; \
+	else \
+		echo "$*.R1.fastq.gz" > $@; \
+	fi;
 
 
 

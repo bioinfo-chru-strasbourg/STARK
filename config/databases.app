@@ -308,8 +308,14 @@ if [ -z "${VCFDBSNP+x}" ] || [ "$ASSEMBLY" != "$_VCFDBSNP_ASSEMBLY" ]; then
 fi
 export VCFDBSNP
 
-if [ ! -e $VCFDBSNP ]; then
-	echo "#[WARNING] No VCFDBSNP '$VCFDBSNP' in the database. Calling step impossible. Please check '$DBFOLDER' folder or configuration file" >>/dev/stderr
+# Check if already the VCFDBSNP file exists
+if [ -z $VCFDBSNP_CHECK_COUNT ] || [ "$VCFDBSNP_CHECK_COUNT" -eq 0 ]; then
+	# Check if VCFDBSNP exists
+	if [ ! -e $VCFDBSNP ]; then
+		echo "#[WARNING] No VCFDBSNP '$VCFDBSNP' in the database. Calling step impossible. Please check '$DBFOLDER' folder or configuration file" >>/dev/stderr
+	fi;
+	VCFDBSNP_CHECK_COUNT=$((VCFDBSNP_CHECK_COUNT + 1))
+	export VCFDBSNP_CHECK_COUNT
 fi;
 DATABASES_LIST=$DATABASES_LIST" VCFDBSNP"
 
@@ -385,17 +391,29 @@ export VARIANTRECALIBRATION_INDEL_RESOURCES
 
 
 # Check resources
+# Check if GATK databases exist in the current assembly folder
+# Combine SNP and INDEL GATK databases into a single list for checking
+# Extract the actual file paths from the resource strings for SNP and INDEL databases
+# Convert the resource strings into a list of database files for SNP and INDEL resources
+# The list of GATK databases is created by splitting the resource strings and extracting the file paths.
+# The resulting GATK_DATABASES_LIST contains all unique database files required for variant recalibration.
 GATK_DATABASES_SNP_LIST=$(echo $VARIANTRECALIBRATION_SNP_RESOURCES | tr '\t' ' ' | tr "-" "\n" | sed 's/resource:\([^,]*\),[^ ]* \(.*\)/\1:\2/')
 GATK_DATABASES_INDEL_LIST=$(echo $VARIANTRECALIBRATION_INDEL_RESOURCES | tr '\t' ' ' | tr "-" "\n" | sed 's/resource:\([^,]*\),[^ ]* \(.*\)/\1:\2/')
-GATK_DATABASES_LIST=$(echo "$GATK_DATABASES_SNP_LIST$GATK_DATABASES_INDEL_LIST" | sort -u)
+export GATK_DATABASES_LIST=$(echo "$GATK_DATABASES_SNP_LIST$GATK_DATABASES_INDEL_LIST" | sort -u)
 VARIANTRECALIBRATION_CHECK=1
-for GATK_RESOURCE in $GATK_DATABASES_LIST; do
-    if [ ! -e $DBFOLDER_GATK/current/$ASSEMBLY/$(echo $GATK_RESOURCE | cut -d: -f2) ]; then
-        echo "#[WARNING] No GATK DATABASES '$GATK_RESOURCE' in the database. Recalibration step impossible. Please check '$DBFOLDER_GATK' folder or configuration file" >>/dev/stderr
-	    VARIANTRECALIBRATION_CHECK=0
-    fi;
-done;
+if [ -z "$VARIANTRECALIBRATION_CHECK_COUNT" ] || [ "$VARIANTRECALIBRATION_CHECK_COUNT" -eq 0 ]; then
+	for GATK_RESOURCE in $GATK_DATABASES_LIST; do
+		if [ ! -e $DBFOLDER_GATK/current/$ASSEMBLY/$(echo $GATK_RESOURCE | cut -d: -f2) ]; then
+			echo "#[WARNING] No GATK DATABASES '$GATK_RESOURCE' in the database. Recalibration step impossible. Please check '$DBFOLDER_GATK' folder or configuration file" >>/dev/stderr
+			VARIANTRECALIBRATION_CHECK=0
+		fi;
+	done;
+	VARIANTRECALIBRATION_CHECK_COUNT=$((VARIANTRECALIBRATION_CHECK_COUNT + 1))
+	export VARIANTRECALIBRATION_CHECK_COUNT
+fi;
 export VARIANTRECALIBRATION_CHECK
+
+
 
 # Create options
 VARIANTRECALIBRATION_SNP_RESOURCES_OPTION=""

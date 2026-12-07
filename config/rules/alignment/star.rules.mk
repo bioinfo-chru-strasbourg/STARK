@@ -51,14 +51,14 @@ STAR_FLAGS?= \
 
 # Raw alignemnt with STAR
 # File star_raw.bam is an intermediate file
-%.star.star_raw.bam: %.R1$(POST_SEQUENCING).fastq.gz %.R2$(POST_SEQUENCING).fastq.gz
+%.star.star_raw.bam: %.fastq_list $(GENOME_RNA).star.idx
 	# Create metrics folder
 	mkdir -p $*.star.bam.metrics/$(*F).star_raw.bam.metrics;
 	# Launch STAR alignment with lockfile to manage memory and avoid multiple STAR processes to run at the same time if not enough memory is available. The lockfile is created in the parent folder of the target (e.g. postalignment) to avoid multiple STAR processes to run at the same time if not enough memory is available.
 	$(PYTHON3) $(STARK_FOLDER_BIN)/concurrency.py launch \
 		--cmd "$(STAR) --genomeDir $(GENOME_RNA).star.idx \
 			--runThreadN $(THREADS_STAR) \
-			--readFilesIn $*.R1$(POST_SEQUENCING).fastq.gz $*.R2$(POST_SEQUENCING).fastq.gz \
+			--readFilesIn $$(cat $*.fastq_list) \
 			--readFilesCommand '$(UNGZ) -c' \
 			--outFileNamePrefix $*.star.bam.metrics/$(*F).star_raw.bam.metrics/$(*F).star_raw. \
 			--outSAMattrRGline ID:1 PL:ILLUMINA PU:PU LB:001 \"SM:$(*F)\" $(STAR_FLAGS) \

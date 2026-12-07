@@ -94,13 +94,22 @@ CONTIGS="$WORK/contigs.txt"
 awk '$1=="@SQ"{for(i=2;i<=NF;i++) if($i ~ /^SN:/){print substr($i,4); break}}' "$DICT" > "$CONTIGS"
 
 # Function to run HsMetrics with appropriate Java flags based on BAM size
-run_hsmetrics_picard() {  # $1 = interval_list, $2 = output prefix
-    local interval=$1 pfx=$2
+run_hsmetrics_picard() {  # $1 = bed, $2 = output prefix
+    local bed=$1 pfx=$2
+    local interval="$pfx.interval"
     local args=(-INPUT "$BAM" -OUTPUT "$pfx.HsMetrics" -R "$GENOME"
                 -BAIT_INTERVALS "$interval" -TARGET_INTERVALS "$interval"
                 -PER_TARGET_COVERAGE "$pfx.HsMetrics.per_target_coverage.tmp"
                 -PER_BASE_COVERAGE "$pfx.HsMetrics.per_base_coverage.tmp"
                 "${HS_PARAMS[@]}" -VALIDATION_STRINGENCY SILENT)
+
+    # 4 fields + keep only contigs present in the dictionary (single pass, no grep -f)
+    awk -F'\t' 'NR==FNR{ok[$1];next} ($1 in ok){print $1"\t"$2"\t"$3"\t"$4}' \
+        "$CONTIGS" "$bed" > "$pfx.4fields"
+
+    # Convert the filtered BED file to an interval list for Picard
+    "${JAVA_CMD[@]}" "${JFLAGS[@]}" -jar "$PICARD" BedToIntervalList \
+        -I "$pfx.4fields" -O "$interval" -SD "$DICT"
 
     # Decide which Java flags to use based on BAM size
     if [ "$BAM_KB" -lt "$MAX_VALIDATION_BAM_SIZE" ]; then
@@ -185,23 +194,18 @@ process_bed() {  # $1 = bed, $2 = index (log order)
         # Picard
         if [ "$TOOL" = "PICARD" ]; then
 
-            # 4 fields + keep only contigs present in the dictionary (single pass, no grep -f)
-            awk -F'\t' 'NR==FNR{ok[$1];next} ($1 in ok){print $1"\t"$2"\t"$3"\t"$4}' \
-                "$CONTIGS" "$one_bed" > "$pfx.4fields"
-
-            # Convert the filtered BED file to an interval list for Picard
-            "${JAVA_CMD[@]}" "${JFLAGS[@]}" -jar "$PICARD" BedToIntervalList \
-                -I "$pfx.4fields" -O "$pfx.interval" -SD "$DICT"
-
-            # Run HsMetrics on the generated interval list
-            run_hsmetrics_picard "$pfx.interval" "$pfx"
+            # Run HsMetrics on the bed file
+            run_hsmetrics_picard "$one_bed" "$pfx"
 
         # Riker
         elif [ "$TOOL" = "RIKER" ]; then
             
-            # Run HsMetrics on the generated interval list
-            #run_hsmetrics_picard "$pfx.interval" "$pfx"
-            run_hsmetrics_riker "$one_bed" "$pfx"
+            # Run HsMetrics on the bed file
+            if ! run_hsmetrics_riker "$one_bed" "$pfx"; then
+
+                # Switch to Picard if Riker fails
+                run_hsmetrics_picard "$one_bed" "$pfx"
+            fi
             
         else
 
@@ -215,10 +219,6 @@ process_bed() {  # $1 = bed, $2 = index (log order)
         [ -e "$pfx.HsMetrics.per_target_coverage.tmp" ] || : > "$pfx.HsMetrics.per_target_coverage.tmp"
         [ -e "$pfx.HsMetrics.per_base_coverage.tmp.gz" ] || : > "$pfx.HsMetrics.per_base_coverage.tmp.gz"
 
-        # print per_base_coverage
-        # cat "$pfx.HsMetrics.per_target_coverage.tmp" | head
-        # cat "$pfx.HsMetrics.per_base_coverage.tmp" | head
-
         # Per-target flags
         awk -f "$STARK_FOLDER_BIN/per_target_coverage_flag.awk" -F"\t" \
             -v EXPECTED_DEPTH="$EXPECTED_DEPTH" -v MINIMUM_DEPTH="$MINIMUM_DEPTH" \
@@ -226,8 +226,6 @@ process_bed() {  # $1 = bed, $2 = index (log order)
 
         # Per-base: compression in background + ONE classification pass
         local pb="$pfx.HsMetrics.per_base_coverage.gz"
-        #$GZ -p "$THREADS" -c "$pb" > "$pfx.HsMetrics.per_base_coverage.gz" &
-        local gzpid=$!
         LC_ALL=C $GZ -dc "$pb" | awk -f "$STARK_FOLDER_BIN/per_base_coverage_classify.awk" \
             -v OUT_PREFIX="$pfx.HsMetrics.per_base_coverage" \
             -v BED_OUT="$pfx.HsMetrics.per_base_coverage.bed.tmp" \
@@ -236,7 +234,6 @@ process_bed() {  # $1 = bed, $2 = index (log order)
             -v MISS_COLOR_RGB="$MISS_COLOR_RGB" -v FAIL_COLOR_RGB="$FAIL_COLOR_RGB" \
             -v WARN_COLOR_RGB="$WARN_COLOR_RGB" -v PASS_COLOR_RGB="$PASS_COLOR_RGB"
         local awk_rc=$?
-        wait "$gzpid" || echo "#[WARNING] compression of per_base_coverage failed for $base" >> "$log"
 
         # Same ordering as `bedtools sort` (merged regions only: cheap)
         if [ "$awk_rc" -ne 0 ] || ! LC_ALL=C sort -k1,1 -k2,2n -k3,3n "$pfx.HsMetrics.per_base_coverage.bed.tmp" \
