@@ -1240,8 +1240,11 @@ if [ ! -z "$RUNS" ]; then
 			# Test if RAW Folder or DEM Folder
 
 			# RUN with analysis JSON
+			# Check if analysis JSON configuration exists for the RUN (but no specific sample sheet)
+			# If an analysis JSON is found and no sample sheet is provided, the analysis will be based on the JSON configuration
+			# It does not require a sample sheet if the analysis JSON is present
 			ANALYSIS_JSON_CONFIG=$(find -L $R -maxdepth 2 -depth -name '*analysis.json' | tac)
-			if (($(echo $ANALYSIS_JSON_CONFIG | wc -w))); then
+			if (($(echo $ANALYSIS_JSON_CONFIG | wc -w))) && [ ! -s "$SAMPLESHEET_INPUT_RI" ]; then
 
 				log_prefix "INFO" "RUN '$R_NAME' contains configuration files *analysis.json" "$LOGGING_STYLE"
 				(($VERBOSE)) && log_prefix "INFO" "RUN '$R_NAME' contains configuration files: $(echo $ANALYSIS_JSON_CONFIG)" "$LOGGING_STYLE"
@@ -1249,6 +1252,13 @@ if [ ! -z "$RUNS" ]; then
 				CMD="$STARK_FOLDER_BIN/STARK $PARAM --analysis="$(echo $ANALYSIS_JSON_CONFIG | tr "\n" "," | tr " " "," | sed s/,$//)
 				#CMD=""
 
+			# RAW RUN (BCL) with RTAComplete.txt file
+			# This section handles RAW RUNs (BCL) that have completed sequencing indicated by RTAComplete.txt
+			# It checks for the presence of the RTAComplete.txt file to confirm sequencing completion
+			# If RTAComplete.txt is not found, the RAW RUN is considered incomplete and will not be processed further
+			# If RTAComplete.txt is found, the RAW RUN will be processed for demultiplexing
+			# It assumes that the presence of RTAComplete.txt indicates that the sequencing run is complete and ready for demultiplexing
+			# It does not check for the actual completion of demultiplexing, only the sequencing run completion
 			elif [ -s $R/RTAComplete.txt ]; then
 
 				# RUN is a RAW RUN (BCL)
@@ -1390,7 +1400,10 @@ if [ ! -z "$RUNS" ]; then
 					CMD=""
 				fi;
 
-
+			# DEMULTIPLEXED RUN (FASTQ) with SampleSheet.csv
+			# This section handles demultiplexed runs that already have FASTQ files and a SampleSheet.csv
+			# It checks for the presence of a SampleSheet.csv either in the RUN folder or provided as input
+			# If a SampleSheet.csv is found, it will be used for further processing
 			elif [ -s $R/SampleSheet.csv ] || [ -s "$SAMPLESHEET_INPUT_RI" ]; then
 
 				log_prefix "INFO" "RUN '$R_NAME' is a demultiplexed folder (Fastq) including configuration file SampleSheet" "$LOGGING_STYLE"
