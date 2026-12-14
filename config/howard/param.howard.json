@@ -1,2 +1,7 @@
 {
+    "calculation": {
+        "calculations": {
+            "VAF_NORMALIZATION": ""
+        }
+    }
 }

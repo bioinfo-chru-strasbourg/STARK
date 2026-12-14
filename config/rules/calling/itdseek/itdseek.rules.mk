@@ -59,7 +59,7 @@ ITDSEEK_FILTERS_FLAGS?= \
 		cat $@.tmp3 | sort -k1,1V -k2,2n -T $@.tmp"_VCF_sort" >> $@.tmp2.vcf; \
 	fi;
 	# Filters
-	bash $(STARK_FOLDER_BIN)/filter_vcf.sh --input $@.tmp2.vcf --output $@ --threads $(THREADS_BY_CALLER) --bcftools $(BCFTOOLS) $(ITDSEEK_FILTERS_FLAGS);
+	bash $(STARK_FOLDER_BIN)/filter_vcf.sh --input $@.tmp2.vcf --output $@ --threads $(THREADS_BY_CALLER) --bcftools $(BCFTOOLS) --java '$(JAVA)' --java-options '$(JAVA_FLAGS)' --gatk '$(GATK)' $(ITDSEEK_FILTERS_FLAGS);
 	# Cleaning
 	rm -rf $@.tmp*
 

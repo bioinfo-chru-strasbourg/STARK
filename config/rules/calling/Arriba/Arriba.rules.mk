@@ -56,7 +56,7 @@ ARRIBA_FILTERS_FLAGS?= \
 		-o $@.tmp.vcf \
 		-c $@.variantconvert.config.json
 	# Filters
-	bash $(STARK_FOLDER_BIN)/filter_vcf.sh --input $@.tmp.vcf --output $@ --threads $(THREADS_BY_CALLER) --bcftools $(BCFTOOLS) $(ARRIBA_FILTERS_FLAGS);
+	bash $(STARK_FOLDER_BIN)/filter_vcf.sh --input $@.tmp.vcf --output $@ --threads $(THREADS_BY_CALLER) --bcftools $(BCFTOOLS) --java '$(JAVA)' --java-options '$(JAVA_FLAGS)' --gatk '$(GATK)' $(ARRIBA_FILTERS_FLAGS);
 	# Clean
 	-rm $@.variantconvert.config.json $@.tmp.vcf
 

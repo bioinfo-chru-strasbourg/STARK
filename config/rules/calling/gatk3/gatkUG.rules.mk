@@ -85,7 +85,7 @@ GATKUG_FILTERS_FLAGS?= \
 	# Calling all chromosomes in parallel (nothing to do if no chromosome, empty VCF will be used)
 	+make -f $@.split.sub.mk $@.tmp.unfiltered.vcf
 	# Filters
-	bash $(STARK_FOLDER_BIN)/filter_vcf.sh --input $@.tmp.unfiltered.vcf --output $@ --threads $(THREADS_BY_CALLER) --bcftools $(BCFTOOLS) $(GATKUG_FILTERS_FLAGS)
+	bash $(STARK_FOLDER_BIN)/filter_vcf.sh --input $@.tmp.unfiltered.vcf --output $@ --threads $(THREADS_BY_CALLER) --bcftools $(BCFTOOLS) --java '$(JAVA)' --java-options '$(JAVA_FLAGS)' --gatk '$(GATK)' $(GATKUG_FILTERS_FLAGS)
 	# Cleaning
 	rm -rf $@.tmp* $@.split* $@.idx $@.tbi
 

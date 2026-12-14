@@ -832,6 +832,29 @@ A JSON string can also be used directly instead of a file path (e.g. `'{}'`, `'{
 
 ## Reports
 
+### MERGE_INCLUDE_FIELDS
+
+Comma-separated list of FORMAT genotype fields to transpose when merging VCF files.
+These fields will be duplicated with name prefixed by the pipeline name during the merge.
+
+- Default: `"*"` (include all fields)
+
+- Examples:
+  - `"*"` (include all FORMAT genotype fields)
+  - `"DP,AF,AN"` (include only the DP, AF, and AN FORMAT genotype fields)
+
+### MERGE_EXCLUDE_FIELDS
+
+Comma-separated list of FORMAT genotype fields to not transpose when merging VCF files.
+These fields will not be duplicated during the merge.
+
+- Default: "" (exclude no fields)
+
+- Examples:
+  - `""` (do not exclude any FORMAT genotype fields)
+  - `"*"` (exclude all FORMAT genotype fields)
+  - `"DP,AF,AN"` (exclude the DP, AF, and AN FORMAT genotype fields)
+
 ### HOWARD_REPORT_INFOS_FIELDS
 
 Fields from the INFO column to be exploded into separate columns in the TSV report file (see HOWARD documentation for details).

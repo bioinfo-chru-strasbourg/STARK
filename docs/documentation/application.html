@@ -1364,6 +1364,37 @@ A JSON string can also be used directly instead of a file path (e.g. <code>'{}'<
 </li>
 </ul>
 <h2 id="reports">Reports</h2>
+<h3 id="merge_include_fields">MERGE_INCLUDE_FIELDS</h3>
+<p>Comma-separated list of FORMAT genotype fields to transpose when merging VCF files.
+These fields will be duplicated with name prefixed by the pipeline name during the merge.</p>
+<ul>
+<li>
+<p>Default: <code>&quot;*&quot;</code> (include all fields)</p>
+</li>
+<li>
+<p>Examples:</p>
+<ul>
+<li><code>&quot;*&quot;</code> (include all FORMAT genotype fields)</li>
+<li><code>&quot;DP,AF,AN&quot;</code> (include only the DP, AF, and AN FORMAT genotype fields)</li>
+</ul>
+</li>
+</ul>
+<h3 id="merge_exclude_fields">MERGE_EXCLUDE_FIELDS</h3>
+<p>Comma-separated list of FORMAT genotype fields to not transpose when merging VCF files.
+These fields will not be duplicated during the merge.</p>
+<ul>
+<li>
+<p>Default: &quot;&quot; (exclude no fields)</p>
+</li>
+<li>
+<p>Examples:</p>
+<ul>
+<li><code>&quot;&quot;</code> (do not exclude any FORMAT genotype fields)</li>
+<li><code>&quot;*&quot;</code> (exclude all FORMAT genotype fields)</li>
+<li><code>&quot;DP,AF,AN&quot;</code> (exclude the DP, AF, and AN FORMAT genotype fields)</li>
+</ul>
+</li>
+</ul>
 <h3 id="howard_report_infos_fields">HOWARD_REPORT_INFOS_FIELDS</h3>
 <p>Fields from the INFO column to be exploded into separate columns in the TSV report file (see HOWARD documentation for details).</p>
 <ul>

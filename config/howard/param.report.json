@@ -7,7 +7,6 @@
   "calculation": {
     "calculations": {
       "VARTYPE": null,
-      "VAF_NORMALIZATION": "",
       "GENOTYPE_STATS": {
         "infos": ["VAF", "DP"],
         "stats": ["min", "max", "mean"]
