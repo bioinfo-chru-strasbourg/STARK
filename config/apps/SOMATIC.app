@@ -85,7 +85,6 @@ export OUTLYZER_FILTERS_FLAGS=" \
 	--filter '' \
 	--sort"
 
-
 # VARSCAN SNP Flags
 # This variable can be defined directly on Apps
 export VARSCAN_SNP_FLAGS=" \

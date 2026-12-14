@@ -1239,6 +1239,33 @@ if [ -z "$HOWARD_PARAM_ANALYSIS" ]; then
 fi;
 export HOWARD_PARAM_ANALYSIS
 
+
+# MERGE_INCLUDE_FIELDS
+# Comma-separated list of FORMAT genotype fields to transpose when merging VCF files.
+# These fields will be duplicated with name prefixed by the pipeline name during the merge.
+# Default: "" (include no fields)
+# Examples:
+# - "" (include no FORMAT genotype fields)
+# - "*" (include all FORMAT genotype fields)
+# - "DP,AF,AN" (include only the DP, AF, and AN FORMAT genotype fields)
+if [ -z "$MERGE_INCLUDE_FIELDS" ]; then
+	MERGE_INCLUDE_FIELDS=""
+fi;
+export MERGE_INCLUDE_FIELDS
+
+# MERGE_EXCLUDE_FIELDS
+# Comma-separated list of FORMAT genotype fields to transpose when merging VCF files.
+# These fields will not be duplicated during the merge.
+# Default: "*" (exclude all fields)
+# Examples:
+# - "" (exclude no FORMAT genotype fields)
+# - "*" (exclude all FORMAT genotype fields)
+# - "DP,AF,AN" (exclude the DP, AF, and AN FORMAT genotype fields)
+if [ -z "$MERGE_EXCLUDE_FIELDS" ]; then
+	MERGE_EXCLUDE_FIELDS=""
+fi;
+export MERGE_EXCLUDE_FIELDS
+
 # HOWARD REPORT INFOS FIELDS
 # Fields from the INFO column to be exploded into separate columns in the TSV report
 # Default: "" (no fields exploded)
@@ -1246,7 +1273,7 @@ export HOWARD_PARAM_ANALYSIS
 # - HOWARD_REPORT_INFOS_FIELDS="*": explode all INFO fields into separate columns in the TSV report
 # - HOWARD_REPORT_INFOS_FIELDS="DP,AF,AN": explode only the DP, AF, and AN INFO fields into separate columns in the TSV report
 if [ -z "$HOWARD_REPORT_INFOS_FIELDS" ]; then
-	HOWARD_REPORT_INFOS_FIELDS=""
+	HOWARD_REPORT_INFOS_FIELDS="*"
 fi;
 export HOWARD_REPORT_INFOS_FIELDS
 
@@ -1257,7 +1284,7 @@ export HOWARD_REPORT_INFOS_FIELDS
 # Beware that annotation exists (see annotation parameters in HOWARD)
 # Available in HOWARD (see Parameters JSON help)
 # Default: "" (no transfer)
-if [ -z $INFO_TO_FORMAT_ANNOTATIONS ]; then
+if [ -z "$INFO_TO_FORMAT_ANNOTATIONS" ]; then
 	INFO_TO_FORMAT_ANNOTATIONS=""
 fi;
 export INFO_TO_FORMAT_ANNOTATIONS

@@ -528,9 +528,9 @@ VARIANTFILTRATION_SNP_FILTER_OPTION='--filter-name "SNP_filter_QD" --filter-expr
 # One or more expression used with FORMAT (sample/genotype-level) fields to filter SNP (see documentation guide for more info).
 # Default: '--genotype-filter-expression "GQ == 0" --genotype-filter-name "genotype_GQ_filter_VeryVeryLow" --genotype-filter-expression "GQ > 0 && GQ < 50.0" --genotype-filter-name "genotype_GQ_filter_VeryLow"  --genotype-filter-expression "GQ >= 50.0 && GQ < 90.0" --genotype-filter-name "genotype_GQ_filter_Low" --genotype-filter-expression "DP == 0" --genotype-filter-name "genotype_DP_filter_VeryVeryLow" --genotype-filter-expression "DP >= 0 && DP < 10" --genotype-filter-name "genotype_DP_filter_VeryLow"  --genotype-filter-expression "DP >= 10 && DP < 30" --genotype-filter-name "genotype_GQ_filter_Low"'
 # Examples:
-# - '--genotype-filter-expression "GQ == 0" --genotype-filter-name "genotype_GQ_filter_VeryVeryLow" --genotype-filter-expression "GQ > 0 && GQ < 50.0" --genotype-filter-name "genotype_GQ_filter_VeryLow"  --genotype-filter-expression "GQ >= 50.0 && GQ < 90.0" --genotype-filter-name "genotype_GQ_filter_Low" --genotype-filter-expression "DP == 0" --genotype-filter-name "genotype_DP_filter_VeryVeryLow" --genotype-filter-expression "DP >= 0 && DP < 10" --genotype-filter-name "genotype_DP_filter_VeryLow"  --genotype-filter-expression "DP >= 10 && DP < 30" --genotype-filter-name "genotype_GQ_filter_Low"'
+# - '--genotype-filter-expression "GQ == 0" --genotype-filter-name "genotype_GQ_filter_VeryVeryLow" --genotype-filter-expression "GQ > 0 && GQ < 50.0" --genotype-filter-name "genotype_GQ_filter_VeryLow"  --genotype-filter-expression "GQ >= 50.0 && GQ < 90.0" --genotype-filter-name "genotype_GQ_filter_Low" --genotype-filter-expression "DP == 0" --genotype-filter-name "genotype_DP_filter_VeryVeryLow" --genotype-filter-expression "DP >= 0 && DP < 10" --genotype-filter-name "genotype_DP_filter_VeryLow"  --genotype-filter-expression "DP >= 10 && DP < 30" --genotype-filter-name "genotype_DP_filter_Low"'
 # - '--genotype-filter-name "VeryVeryLowGQ" --genotype-filter-expression "GQ == 0"    --genotype-filter-name "VeryLowGQ" --genotype-filter-expression "GQ > 0 && GQ < 50.0"    --genotype-filter-name "LowGQ" --genotype-filter-expression "GQ >= 50.0 && GQ < 90.0"    --genotype-filter-name "VeryVeryLowDP" --genotype-filter-expression "DP == 0"    --genotype-filter-name "VeryLowDP" --genotype-filter-expression "DP >= 0 && DP < 10"    --genotype-filter-name "LowDP" --genotype-filter-expression "DP >= 10 && DP < 30" '
-VARIANTFILTRATION_SNP_FILTER_EXPRESSION_OPTION='--genotype-filter-expression "GQ == 0" --genotype-filter-name "genotype_GQ_filter_VeryVeryLow" --genotype-filter-expression "GQ > 0 && GQ < 50.0" --genotype-filter-name "genotype_GQ_filter_VeryLow"  --genotype-filter-expression "GQ >= 50.0 && GQ < 90.0" --genotype-filter-name "genotype_GQ_filter_Low" --genotype-filter-expression "DP == 0" --genotype-filter-name "genotype_DP_filter_VeryVeryLow" --genotype-filter-expression "DP >= 0 && DP < 10" --genotype-filter-name "genotype_DP_filter_VeryLow"  --genotype-filter-expression "DP >= 10 && DP < 30" --genotype-filter-name "genotype_GQ_filter_Low"'
+VARIANTFILTRATION_SNP_FILTER_EXPRESSION_OPTION='--genotype-filter-expression "GQ == 0" --genotype-filter-name "genotype_GQ_filter_VeryVeryLow" --genotype-filter-expression "GQ > 0 && GQ < 50.0" --genotype-filter-name "genotype_GQ_filter_VeryLow"  --genotype-filter-expression "GQ >= 50.0 && GQ < 90.0" --genotype-filter-name "genotype_GQ_filter_Low" --genotype-filter-expression "DP == 0" --genotype-filter-name "genotype_DP_filter_VeryVeryLow" --genotype-filter-expression "DP >= 0 && DP < 10" --genotype-filter-name "genotype_DP_filter_VeryLow"  --genotype-filter-expression "DP >= 10 && DP < 30" --genotype-filter-name "genotype_DP_filter_Low"'
 
 # VARIANTFILTRATION_INDEL_FILTER_OPTION
 # Options for InDel variant filtration based on INFO fields using GATK VariantFiltration.
@@ -546,7 +546,7 @@ VARIANTFILTRATION_INDEL_FILTER_OPTION='--filter-name "INDEL_filter_QD" --filter-
 # One or more expression used with FORMAT (sample/genotype-level) fields to filter INDEL (see documentation guide for more info).
 # Default: '--genotype-filter-expression "GQ == 0" --genotype-filter-name "genotype_GQ_filter_VeryVeryLow" --genotype-filter-expression "GQ > 0 && GQ < 50.0" --genotype-filter-name "genotype_GQ_filter_VeryLow"  --genotype-filter-expression "GQ >= 50.0 && GQ < 90.0" --genotype-filter-name "genotype_GQ_filter_Low" --genotype-filter-expression "DP == 0" --genotype-filter-name "genotype_DP_filter_VeryVeryLow" --genotype-filter-expression "DP >= 0 && DP < 10" --genotype-filter-name "genotype_DP_filter_VeryLow"  --genotype-filter-expression "DP >= 10 && DP < 30" --genotype-filter-name "genotype_GQ_filter_Low"'
 # Examples: 
-# - '--genotype-filter-expression "GQ == 0" --genotype-filter-name "genotype_GQ_filter_VeryVeryLow" --genotype-filter-expression "GQ > 0 && GQ < 50.0" --genotype-filter-name "genotype_GQ_filter_VeryLow"  --genotype-filter-expression "GQ >= 50.0 && GQ < 90.0" --genotype-filter-name "genotype_GQ_filter_Low" --genotype-filter-expression "DP == 0" --genotype-filter-name "genotype_DP_filter_VeryVeryLow" --genotype-filter-expression "DP >= 0 && DP < 10" --genotype-filter-name "genotype_DP_filter_VeryLow"  --genotype-filter-expression "DP >= 10 && DP < 30" --genotype-filter-name "genotype_GQ_filter_Low"'
+# - '--genotype-filter-expression "GQ == 0" --genotype-filter-name "genotype_GQ_filter_VeryVeryLow" --genotype-filter-expression "GQ > 0 && GQ < 50.0" --genotype-filter-name "genotype_GQ_filter_VeryLow"  --genotype-filter-expression "GQ >= 50.0 && GQ < 90.0" --genotype-filter-name "genotype_GQ_filter_Low" --genotype-filter-expression "DP == 0" --genotype-filter-name "genotype_DP_filter_VeryVeryLow" --genotype-filter-expression "DP >= 0 && DP < 10" --genotype-filter-name "genotype_DP_filter_VeryLow"  --genotype-filter-expression "DP >= 10 && DP < 30" --genotype-filter-name "genotype_DP_filter_Low"'
 # - '--genotype-filter-name "VeryVeryLowGQ" --genotype-filter-expression "GQ == 0"    --genotype-filter-name "VeryLowGQ" --genotype-filter-expression "GQ > 0 && GQ < 50.0"    --genotype-filter-name "LowGQ" --genotype-filter-expression "GQ >= 50.0 && GQ < 90.0"    --genotype-filter-name "VeryVeryLowDP" --genotype-filter-expression "DP == 0"    --genotype-filter-name "VeryLowDP" --genotype-filter-expression "DP >= 0 && DP < 10"    --genotype-filter-name "LowDP" --genotype-filter-expression "DP >= 10 && DP < 30" '
 VARIANTFILTRATION_INDEL_FILTER_EXPRESSION_OPTION='--genotype-filter-expression "GQ == 0" --genotype-filter-name "genotype_GQ_filter_VeryVeryLow" --genotype-filter-expression "GQ > 0 && GQ < 50.0" --genotype-filter-name "genotype_GQ_filter_VeryLow"  --genotype-filter-expression "GQ >= 50.0 && GQ < 90.0" --genotype-filter-name "genotype_GQ_filter_Low" --genotype-filter-expression "DP == 0" --genotype-filter-name "genotype_DP_filter_VeryVeryLow" --genotype-filter-expression "DP >= 0 && DP < 10" --genotype-filter-name "genotype_DP_filter_VeryLow"  --genotype-filter-expression "DP >= 10 && DP < 30" --genotype-filter-name "genotype_GQ_filter_Low"'
 
@@ -675,6 +675,26 @@ HOWARD_PARAM_ANALYSIS=$HOWARD_FOLDER_CONFIG/param.analysis.json
 
 # REPORTS
 ###########
+
+# MERGE_INCLUDE_FIELDS
+# Comma-separated list of FORMAT genotype fields to transpose when merging VCF files.
+# These fields will be duplicated with name prefixed by the pipeline name during the merge.
+# Default: "GT,GQ,DP,VAF,FT" (include these fields)
+# Examples:
+# - "" (include no FORMAT genotype fields)
+# - "*" (include all FORMAT genotype fields)
+# - "DP,AF,AN" (include only the DP, AF, and AN FORMAT genotype fields)
+MERGE_INCLUDE_FIELDS="GT,GQ,DP,VAF,FT"
+
+# MERGE_EXCLUDE_FIELDS
+# Comma-separated list of FORMAT genotype fields to not transpose when merging VCF files.
+# These fields will not be duplicated during the merge.
+# Default: "" (no FORMAT genotype fields are specifically excluded)
+# Examples:
+# - "" (do not exclude any FORMAT genotype fields)
+# - "*" (exclude all FORMAT genotype fields)
+# - "DP,AF,AN" (exclude the DP, AF, and AN FORMAT genotype fields)
+MERGE_EXCLUDE_FIELDS=""
 
 # HOWARD_REPORT_INFOS_FIELDS
 # Fields from the INFO column to be exploded into separate columns in the TSV report file (see HOWARD documentation for details).

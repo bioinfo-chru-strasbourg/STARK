@@ -186,25 +186,37 @@ REMOVE_INFO_DP_BY_VALIDATION_DEPTH?=1
 	$(BCFTOOLS) view --threads=$(THREADS_BY_SAMPLE) -S $@.pipelines $*.full.vcf > $@
 	-rm -f $@.tmp* $@.pipelines
 
+# # Generate FINAL VCF
+# %.final.vcf: %.full.vcf
+# 	-rm -f $<.tmp.*
+# 	for S in $$(grep "^#CHROM" $< | cut -f10-); do \
+# 		$(BCFTOOLS) view --threads=$(THREADS_BY_SAMPLE) -U -s $$S $< | $(BCFTOOLS) sort | $(BCFTOOLS) view --threads=$(THREADS_BY_SAMPLE) -e 'FORMAT/GT="0/0"' | sed '/^#CHROM/s/'$$S'/'$$(echo $(@F) | cut -d\. -f1)'/' | sed '/^##/s/Number=R/Number=./gi' > $<.tmp.$$S; \
+# 		$(BGZIP) --threads=$(THREADS_BY_SAMPLE) -f $<.tmp.$$S; \
+# 		$(TABIX) -f $<.tmp.$$S.gz; \
+# 	done;
+# 	# Prevent empty VCFs
+# 	-if ! $(BCFTOOLS) concat $<.tmp.*.gz -a -D > $@.tmp; then \
+# 		$(BCFTOOLS) view $<.tmp.*.gz > $@.tmp; \
+# 	fi;
+# 	#$(BCFTOOLS) concat $<.tmp.*.gz -a -D > $@.tmp;
+# 	if [ "$(INFO_TO_FORMAT_ANNOTATIONS)" != "" ]; then \
+# 		$(STARK_FOLDER_BIN)/INFO_to_FORMAT.sh --input=$@.tmp --output=$@ --annotations=$(INFO_TO_FORMAT_ANNOTATIONS) --bcftools=$(BCFTOOLS) --tabix=$(TABIX) --threads=$(THREADS_BY_SAMPLE); \
+# 	else \
+# 		mv $@.tmp $@; \
+# 	fi;
+# 	rm -f $<.tmp.*.gz* $@.tmp*
+
+
 # Generate FINAL VCF
 %.final.vcf: %.full.vcf
-	-rm -f $<.tmp.*
-	for S in $$(grep "^#CHROM" $< | cut -f10-); do \
-		$(BCFTOOLS) view --threads=$(THREADS_BY_SAMPLE) -U -s $$S $< | $(BCFTOOLS) sort | $(BCFTOOLS) view --threads=$(THREADS_BY_SAMPLE) -e 'FORMAT/GT="0/0"' | sed '/^#CHROM/s/'$$S'/'$$(echo $(@F) | cut -d\. -f1)'/' | sed '/^##/s/Number=R/Number=./gi' > $<.tmp.$$S; \
-		$(BGZIP) --threads=$(THREADS_BY_SAMPLE) -f $<.tmp.$$S; \
-		$(TABIX) -f $<.tmp.$$S.gz; \
-	done;
-	# Prevent empty VCFs
-	-if ! $(BCFTOOLS) concat $<.tmp.*.gz -a -D > $@.tmp; then \
-		$(BCFTOOLS) view $<.tmp.*.gz > $@.tmp; \
-	fi;
-	#$(BCFTOOLS) concat $<.tmp.*.gz -a -D > $@.tmp;
+	$(PYTHON) $(STARK_FOLDER_BIN)/merge_multivcf.py --input=$< --output=$@.tmp.vcf --output-sample=$$(echo $(@F) | cut -d\. -f1) --include-fields=$(MERGE_INCLUDE_FIELDS) --exclude-fields=$(MERGE_EXCLUDE_FIELDS);
 	if [ "$(INFO_TO_FORMAT_ANNOTATIONS)" != "" ]; then \
-		$(STARK_FOLDER_BIN)/INFO_to_FORMAT.sh --input=$@.tmp --output=$@ --annotations=$(INFO_TO_FORMAT_ANNOTATIONS) --bcftools=$(BCFTOOLS) --tabix=$(TABIX) --threads=$(THREADS_BY_SAMPLE); \
+		$(STARK_FOLDER_BIN)/INFO_to_FORMAT.sh --input=$@.tmp.vcf --output=$@ --annotations=$(INFO_TO_FORMAT_ANNOTATIONS) --bcftools=$(BCFTOOLS) --tabix=$(TABIX) --threads=$(THREADS_BY_SAMPLE); \
 	else \
-		mv $@.tmp $@; \
+		mv $@.tmp.vcf $@; \
 	fi;
-	rm -f $<.tmp.*.gz* $@.tmp*
+	rm -f $@.tmp*
+
 
 # Generate report files for entire run
 %.variants: $(VCF_REPORT_FILES)

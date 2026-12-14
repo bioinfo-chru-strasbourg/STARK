@@ -70,7 +70,7 @@ DEEPVARIANT_FILTERS_FLAGS?= \
 		--logging_dir=$@.logs \
 		--regions="$*.design.3col.bed"
 	# Filter out missing genotypes (GT=./.) and keep only hom and het variants with a called genotype (GT=0/1, 1/1, etc.)
-	bash $(STARK_FOLDER_BIN)/filter_vcf.sh --input $@.tmp.vcf --output $@ --threads $(THREADS_BY_CALLER) --bcftools $(BCFTOOLS) $(DEEPVARIANT_FILTERS_FLAGS)
+	bash $(STARK_FOLDER_BIN)/filter_vcf.sh --input $@.tmp.vcf --output $@ --threads $(THREADS_BY_CALLER) --bcftools $(BCFTOOLS) --java '$(JAVA)' --java-options '$(JAVA_FLAGS)' --gatk '$(GATK)' $(DEEPVARIANT_FILTERS_FLAGS)
 	# Empty if no file and clean up temporary files
 	-if [ ! -e $@ ]; then cp $*.empty.vcf $@; fi;
 	-if [ ! -e $@ ]; then touch $@; fi;
