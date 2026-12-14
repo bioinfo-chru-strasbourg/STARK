@@ -429,6 +429,48 @@ def select_transposed_fields(all_fields, include_fields, exclude_fields):
 
 
 # ------------------------------------------------------------
+# Check if any sample has a non-reference genotype
+# ------------------------------------------------------------
+
+
+def has_called_nonreference_gt(samples):
+    """
+    Return True if at least one caller has a valid,
+    called genotype containing a non-reference allele.
+
+    Examples:
+        0/0  -> False
+        0/1  -> True
+        1/1  -> True
+        1/2  -> True
+        ./.  -> False
+        0/.  -> False
+    """
+    for sample in samples:
+        gt = sample.get("GT", ".")
+
+        if is_missing(gt):
+            continue
+
+        # Accept phased and unphased genotypes
+        alleles = re.split(r"[/|]", gt)
+
+        # Ignore partially missing genotypes
+        if not alleles or any(a == "." for a in alleles):
+            continue
+
+        try:
+            allele_numbers = [int(a) for a in alleles]
+        except ValueError:
+            continue
+
+        if any(allele > 0 for allele in allele_numbers):
+            return True
+
+    return False
+
+
+# ------------------------------------------------------------
 # Main conversion
 # ------------------------------------------------------------
 
@@ -553,6 +595,10 @@ def convert_vcf(
                     parse_sample_values(original_format, sample_string)
                     for sample_string in fields[9:]
                 ]
+
+                # Skip variants where no caller has a non-reference genotype
+                if not has_called_nonreference_gt(samples):
+                    continue
 
                 # Calculate consensus for ALL original FORMAT fields
                 consensus_values = {}
