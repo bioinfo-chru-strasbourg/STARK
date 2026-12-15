@@ -55,7 +55,7 @@ def parse_format_header(metadata):
         match = re.match(r"##FORMAT=<(.*)>$", content)
 
         if not match:
-            raise ValueError(f"Définition FORMAT invalide : {line}")
+            raise ValueError(f"Invalid FORMAT definition: {line}")
 
         attributes = match.group(1)
 
@@ -66,14 +66,14 @@ def parse_format_header(metadata):
         type_match = re.search(r"(?:^|,)Type=([^,]+)", attributes)
 
         if not (id_match and number_match and type_match):
-            raise ValueError(f"Impossible de lire la définition FORMAT : {line}")
+            raise ValueError(f"Impossible to read FORMAT : {line}")
 
         field_id = id_match.group(1).strip()
         number = number_match.group(1).strip()
         field_type = type_match.group(1).strip()
 
         if field_id in definitions:
-            raise ValueError(f"Définition FORMAT dupliquée : {field_id}")
+            raise ValueError(f"Duplicate FORMAT definition: {field_id}")
 
         definitions[field_id] = {
             "line": line,
@@ -404,9 +404,7 @@ def select_transposed_fields(all_fields, include_fields, exclude_fields):
         unknown = selected - set(all_fields)
 
         if unknown:
-            print(
-                "Champs inconnus dans --include-fields : " + ", ".join(sorted(unknown))
-            )
+            print("Fields unknown in --include-fields : " + ", ".join(sorted(unknown)))
 
     if exclude_fields is not None and exclude_fields != "":
 
@@ -419,9 +417,7 @@ def select_transposed_fields(all_fields, include_fields, exclude_fields):
         unknown = excluded - set(all_fields)
 
         if unknown:
-            print(
-                "Champs inconnus dans --exclude-fields : " + ", ".join(sorted(unknown))
-            )
+            print("Fields unknown in --exclude-fields : " + ", ".join(sorted(unknown)))
 
         selected -= excluded
 
@@ -498,25 +494,25 @@ def convert_vcf(
                 header_line = line.rstrip("\n")
                 break
 
-            raise ValueError("Ligne inattendue avant le header #CHROM.")
+            raise ValueError("Unexpected line before #CHROM header.")
 
         if header_line is None:
-            raise ValueError("Header #CHROM introuvable.")
+            raise ValueError("#CHROM header not found.")
 
         header_columns = header_line.split("\t")
 
         if len(header_columns) < 10:
-            raise ValueError("Le VCF doit contenir au moins un sample.")
+            raise ValueError("VCF must contain at least one sample.")
 
         sample_names = header_columns[9:]
 
         if len(sample_names) < 1:
-            raise ValueError("Aucun sample trouvé.")
+            raise ValueError("No samples found.")
 
         definitions = parse_format_header(metadata)
 
         if not definitions:
-            raise ValueError("Aucune définition FORMAT trouvée dans le header.")
+            raise ValueError("No FORMAT definitions found in the header.")
 
         all_fields = list(definitions.keys())
 
@@ -548,7 +544,7 @@ def convert_vcf(
                 new_id = f"{field}__{caller_id}"
 
                 if new_id in original_ids or new_id in new_ids:
-                    raise ValueError(f"Collision de nom FORMAT : {new_id}")
+                    raise ValueError(f"FORMAT name collision: {new_id}")
 
                 new_ids.add(new_id)
 
@@ -576,9 +572,7 @@ def convert_vcf(
                 fields = line.rstrip("\n").split("\t")
 
                 if len(fields) < 10:
-                    raise ValueError(
-                        f"Ligne {line_number} : VCF sans colonnes samples."
-                    )
+                    raise ValueError(f"Line {line_number}: VCF without sample columns.")
 
                 original_format = fields[8].split(":")
 
@@ -586,8 +580,7 @@ def convert_vcf(
                 for field in original_format:
                     if field not in definitions:
                         raise ValueError(
-                            f"Ligne {line_number} : "
-                            f"champ FORMAT non déclaré : {field}"
+                            f"Line {line_number}: " f"undeclared FORMAT field: {field}"
                         )
 
                 # Read all callers
@@ -699,7 +692,7 @@ def main():
         print(f"ERROR: {error}", file=sys.stderr)
         sys.exit(1)
 
-    print(f"VCF généré : {args.output}")
+    print(f"Generated VCF: {args.output}")
 
 
 if __name__ == "__main__":
