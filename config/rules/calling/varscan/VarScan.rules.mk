@@ -59,17 +59,21 @@ VARSCAN_FILTERS_FLAGS?= \
 
 # Rule
 %.VarScan$(POST_CALLING).vcf: %.bam %.bam.bai %.bam.mpileup %.empty.vcf %.design.bed %.bam.chroms
-	# List of vcf and sample files to be generated per chromosome
-	cut -f1 $*.bam.chroms | sed 's|.*|$@.split.&.vcf.gz|' | tr '\n' ' ' > $@.split.vcfs.list;
-	$(BCFTOOLS) view $*.empty.vcf | grep "^#CHROM" | cut -f10 > $@.split.sample.txt;
-	# Generate bed per chromosome
-	awk '{print > ("$@.split."$$1".bed")}' $*.design.bed
 	# Split the mpileup by chromosome in a single pass (chroms.txt keeps the mpileup order)
 	awk '$$1 != prev { if (prev != "") close(out); out = "$@.split."$$1".mpileup"; prev = $$1 } { print > out }' $*.bam.mpileup;
+	# Only call chromosomes that have pileup rows within the design BED.
+	cut -f1 $*.bam.chroms | while IFS= read -r c; do \
+		if [ -s "$@.split.$$c.mpileup" ]; then printf '%s\n' "$@.split.$$c.vcf.gz"; fi; \
+	done | tr '\n' ' ' > $@.split.vcfs.list;
+	# Generate bed per chromosome
+	awk '{print > ("$@.split."$$1".bed")}' $*.design.bed
+	# Extract the sample names from the empty VCF header for later use in VarScan commands
+	$(BCFTOOLS) view $*.empty.vcf | grep "^#CHROM" | cut -f10 > $@.split.sample.txt;
 	# Generate the sub Makefile: one explicit rule per chromosome (empty "all" if no chromosome)
 	{ \
 	printf 'all: %s\n' "$$(cat $@.split.vcfs.list)"; \
 	for c in $$(cut -f1 $*.bam.chroms); do \
+		[ -s "$@.split.$$c.mpileup" ] || continue; \
 		printf '%s:\n' "$@.split.$$c.SNP.vcf"; \
 		printf '\tcat %s | $(JAVA) -jar $(VARSCAN) mpileup2snp --output-vcf 1 $(VARSCAN_SNP_FLAGS) --vcf-sample-list %s > %s\n' "$@.split.$$c.mpileup" "$@.split.sample.txt" "$@.split.$$c.SNP.vcf"; \
 		printf '%s:\n' "$@.split.$$c.INDEL.vcf"; \
