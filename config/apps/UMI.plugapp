@@ -57,8 +57,8 @@ UMI_BARCODE_PATTERN="NNNNNNNN"
 # MarkDuplicates options
 ########################
 
-# set variable to "READ_NAME_REGEX=null" to disable optical deduplication
-# PICARD_MARKDUP_OPTICAL_DEDUP="-READ_NAME_REGEX null"
+# set variable to "--READ_NAME_REGEX null" to disable optical deduplication
+# PICARD_MARKDUP_OPTICAL_DEDUP="--READ_NAME_REGEX null"
 PICARD_MARKDUP_OPTICAL_DEDUP=""
 
 # RX is the SAM standard for UMI tag

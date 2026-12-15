@@ -402,10 +402,10 @@ BARCODE_TAG=""
 
 # PICARD MARKDUP OPTICAL DEDUP
 # Regular expression that can be used to parse read names in the incoming SAM file.
-# Set variable to "READ_NAME_REGEX=null" to disable optical deduplication.
+# Set variable to "--READ_NAME_REGEX null" to disable optical deduplication.
 # Default: ""
 # Examples:
-# - "-READ_NAME_REGEX null" (disable optical deduplication)
+# - "--READ_NAME_REGEX null" (disable optical deduplication)
 PICARD_MARKDUP_OPTICAL_DEDUP=""
 
 # BAM_COMPRESSION
