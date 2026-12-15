@@ -868,8 +868,8 @@ export UMI_BARCODE_PATTERN
 # See PICARD documentation for more information
 export BARCODE_TAG
 
-# set variable to "READ_NAME_REGEX=null" to disable optical deduplication
-# PICARD_MARKDUP_OPTICAL_DEDUP="-READ_NAME_REGEX null"
+# set variable to "--READ_NAME_REGEX null" to disable optical deduplication
+# PICARD_MARKDUP_OPTICAL_DEDUP="--READ_NAME_REGEX null"
 export PICARD_MARKDUP_OPTICAL_DEDUP
 
 # Keep demultiplexing FASTQ
