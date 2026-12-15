@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import argparse
+from datetime import datetime
 import gzip
 import re
 import sys
@@ -55,7 +56,7 @@ def parse_format_header(metadata):
         match = re.match(r"##FORMAT=<(.*)>$", content)
 
         if not match:
-            raise ValueError(f"Invalid FORMAT definition: {line}")
+            raise ValueError(f"[{log_time()}] ERROR| Invalid FORMAT definition: {line}")
 
         attributes = match.group(1)
 
@@ -66,14 +67,18 @@ def parse_format_header(metadata):
         type_match = re.search(r"(?:^|,)Type=([^,]+)", attributes)
 
         if not (id_match and number_match and type_match):
-            raise ValueError(f"Impossible to read FORMAT : {line}")
+            raise ValueError(
+                f"[{log_time()}] ERROR| Impossible to read FORMAT : {line}"
+            )
 
         field_id = id_match.group(1).strip()
         number = number_match.group(1).strip()
         field_type = type_match.group(1).strip()
 
         if field_id in definitions:
-            raise ValueError(f"Duplicate FORMAT definition: {field_id}")
+            raise ValueError(
+                f"[{log_time()}] ERROR| Duplicate FORMAT definition: {field_id}"
+            )
 
         definitions[field_id] = {
             "line": line,
@@ -217,15 +222,22 @@ def normalize_gt(gt):
     Normalize an unphased genotype for voting.
 
     1/0 and 0/1 are considered equivalent.
-    Missing genotypes are ignored.
+    Missing genotypes are ignored (e.g., "./.", ".|.", ".").
+    Wild-type genotypes are also ignored (e.g., "0/0", "0|0").
     """
+
     if is_missing(gt) or "." in gt:
         return None
 
     separator = "|" if "|" in gt else "/"
     alleles = gt.split(separator)
 
-    if not alleles or any(a == "." for a in alleles):
+    # Ignore if no alleles or contains missing alleles or is homozygous reference and other reference-only genotypes
+    if (
+        not alleles
+        or any(allele == "." for allele in alleles)
+        or all(allele == "0" for allele in alleles)
+    ):
         return None
 
     try:
@@ -255,8 +267,14 @@ def consensus_gt(values):
     if len(most_common) > 1:
         if most_common[0][1] == most_common[1][1]:
             # In case of a tie, return the first encountered best value
-            return next(value for value in values if value == most_common[0][0])
-            #return "./."
+            try:
+                return next(
+                    value
+                    for value in values
+                    if normalize_gt(value) == most_common[0][0]
+                )
+            except StopIteration:
+                return "./."
 
     winning_gt = most_common[0][0]
     return "/".join(winning_gt)
@@ -372,8 +390,10 @@ def consensus_field(field, samples, definition):
 
     if len(most_common) > 1 and most_common[0][1] == most_common[1][1]:
         # In case of a tie, return the first encountered best value
-        return next(value for value in values if value == most_common[0][0])
-            
+        try:
+            return next(value for value in values if value == most_common[0][0])
+        except StopIteration:
+            return "."
 
     return most_common[0][0]
 
@@ -404,7 +424,10 @@ def select_transposed_fields(all_fields, include_fields, exclude_fields):
         unknown = selected - set(all_fields)
 
         if unknown:
-            print("Fields unknown in --include-fields : " + ", ".join(sorted(unknown)))
+            print(
+                f"[{log_time()}] ERROR| Fields unknown in --include-fields : "
+                + ", ".join(sorted(unknown))
+            )
 
     if exclude_fields is not None and exclude_fields != "":
 
@@ -417,7 +440,10 @@ def select_transposed_fields(all_fields, include_fields, exclude_fields):
         unknown = excluded - set(all_fields)
 
         if unknown:
-            print("Fields unknown in --exclude-fields : " + ", ".join(sorted(unknown)))
+            print(
+                f"[{log_time()}] ERROR| Fields unknown in --exclude-fields : "
+                + ", ".join(sorted(unknown))
+            )
 
         selected -= excluded
 
@@ -494,25 +520,31 @@ def convert_vcf(
                 header_line = line.rstrip("\n")
                 break
 
-            raise ValueError("Unexpected line before #CHROM header.")
+            raise ValueError(
+                f"[{log_time()}] ERROR| Unexpected line before #CHROM header."
+            )
 
         if header_line is None:
-            raise ValueError("#CHROM header not found.")
+            raise ValueError(f"[{log_time()}] ERROR| #CHROM header not found.")
 
         header_columns = header_line.split("\t")
 
         if len(header_columns) < 10:
-            raise ValueError("VCF must contain at least one sample.")
+            raise ValueError(
+                f"[{log_time()}] ERROR| VCF must contain at least one sample."
+            )
 
         sample_names = header_columns[9:]
 
         if len(sample_names) < 1:
-            raise ValueError("No samples found.")
+            raise ValueError(f"[{log_time()}] ERROR| No samples found.")
 
         definitions = parse_format_header(metadata)
 
         if not definitions:
-            raise ValueError("No FORMAT definitions found in the header.")
+            raise ValueError(
+                f"[{log_time()}] ERROR| No FORMAT definitions found in the header."
+            )
 
         all_fields = list(definitions.keys())
 
@@ -520,6 +552,8 @@ def convert_vcf(
         selected_fields = select_transposed_fields(
             all_fields, include_fields, exclude_fields
         )
+
+        print(f"[{log_time()}]  INFO| Selected fields: {selected_fields}")
 
         caller_ids = make_caller_ids(sample_names)
 
@@ -535,6 +569,10 @@ def convert_vcf(
                     make_caller_format_definition(field, caller_id, definitions[field])
                 )
 
+        # print(
+        #     f"[{log_time()}]  INFO| Built caller-specific FORMAT definitions: {caller_definitions}"
+        # )
+
         # Check for FORMAT ID collisions
         original_ids = set(definitions.keys())
         new_ids = set()
@@ -544,9 +582,16 @@ def convert_vcf(
                 new_id = f"{field}__{caller_id}"
 
                 if new_id in original_ids or new_id in new_ids:
-                    raise ValueError(f"FORMAT name collision: {new_id}")
+                    raise ValueError(
+                        f"[{log_time()}] ERROR| FORMAT name collision: {new_id}"
+                    )
 
                 new_ids.add(new_id)
+
+        print(f"[{log_time()}]  INFO| Original fields: {set(original_ids)}")
+        print(f"[{log_time()}]  INFO| New fields: {set(new_ids)}")
+
+        print(f"[{log_time()}]  INFO| Starting merge process...")
 
         # Open output
         with open_vcf(output_path, "wt") as outfile:
@@ -572,7 +617,9 @@ def convert_vcf(
                 fields = line.rstrip("\n").split("\t")
 
                 if len(fields) < 10:
-                    raise ValueError(f"Line {line_number}: VCF without sample columns.")
+                    raise ValueError(
+                        f"[{log_time()}] ERROR| Line {line_number}: VCF without sample columns."
+                    )
 
                 original_format = fields[8].split(":")
 
@@ -580,7 +627,8 @@ def convert_vcf(
                 for field in original_format:
                     if field not in definitions:
                         raise ValueError(
-                            f"Line {line_number}: " f"undeclared FORMAT field: {field}"
+                            f"[{log_time()}] ERROR| Line {line_number}: "
+                            f"undeclared FORMAT field: {field}"
                         )
 
                 # Read all callers
@@ -631,6 +679,14 @@ def convert_vcf(
 
                 outfile.write("\t".join(output_fields) + "\n")
 
+# ------------------------------------------------------------
+# fatetime
+# ------------------------------------------------------------
+
+
+def log_time():
+    return datetime.now().replace(microsecond=0)
+
 
 # ------------------------------------------------------------
 # Command-line interface
@@ -679,6 +735,14 @@ def main():
 
     args = parser.parse_args()
 
+    # Log
+    print(f"[{log_time()}]  INFO| Input VCF: {args.input}")
+    print(f"[{log_time()}]  INFO| Output VCF: {args.output}")
+    print(f"[{log_time()}]  INFO| Output sample: {args.output_sample}")
+    print(f"[{log_time()}]  INFO| Include fields: {args.include_fields}")
+    print(f"[{log_time()}]  INFO| Exclude fields: {args.exclude_fields}")
+
+    # Perform conversion
     try:
         convert_vcf(
             input_path=args.input,
@@ -689,10 +753,10 @@ def main():
         )
 
     except Exception as error:
-        print(f"ERROR: {error}", file=sys.stderr)
+        print(f"[{log_time()}]  ERROR| {error}", file=sys.stderr)
         sys.exit(1)
 
-    print(f"Generated VCF: {args.output}")
+    print(f"[{log_time()}]  INFO| Generated VCF: {args.output}")
 
 
 if __name__ == "__main__":
