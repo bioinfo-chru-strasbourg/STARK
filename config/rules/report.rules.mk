@@ -120,12 +120,37 @@ REMOVE_INFO_DP_BY_VALIDATION_DEPTH?=1
 %.merge$(POST_CALLING_MERGING).vcf: %.final_variants_files_vcf_gz %.bam_metrics_sample.list
 	# Generate pipeline name list
 	cat $< | rev | cut -d/ -f1 | rev | sed s/\.vcf.gz//gi | cut -d. -f2- > $@.pipelines
+	# Reconcile caller VCF headers before merging:
+	# - Detect INFO/FORMAT fields with conflicting Number or Type declarations.
+	# - Drop only conflicting fields from temporary inputs; keep source VCFs and
+	#   all compatible fields unchanged.
+	# - Run merge separately from sort/reheader so merge failures are not hidden.
+	: > $@.tmp.merge_headers;
+	while IFS= read -r input_vcf; do \
+		$(BCFTOOLS) view -h "$$input_vcf" >> $@.tmp.merge_headers || exit $$?; \
+	done < $<;
+	awk 'function attr(line, name, pattern) { pattern = name "=[^,>]*"; if (match(line, pattern)) return substr(line, RSTART + length(name) + 1, RLENGTH - length(name) - 1); return "" } /^##(INFO|FORMAT)=</ { kind = substr($$0, 3); sub(/=.*/, "", kind); id = attr($$0, "ID"); number = attr($$0, "Number"); type = attr($$0, "Type"); if (id == "" || number == "" || type == "") next; key = kind SUBSEP id; signature = number SUBSEP type; if (!(key in seen)) seen[key] = signature; else if (seen[key] != signature) conflict[key] = 1 } END { for (key in conflict) { split(key, parts, SUBSEP); print parts[1] "/" parts[2] } }' $@.tmp.merge_headers | sort > $@.tmp.conflicting_fields;
+	: > $@.tmp.merge_vcf_list;
+	while IFS= read -r input_vcf; do \
+		$(BCFTOOLS) view -h "$$input_vcf" > $@.tmp.current_header || exit $$?; \
+		file_exclude_fields=$$(awk -v conflict_file="$@.tmp.conflicting_fields" 'BEGIN { while ((getline field < conflict_file) > 0) conflict[field] = 1; close(conflict_file) } function attr(line, name, pattern) { pattern = name "=[^,>]*"; if (match(line, pattern)) return substr(line, RSTART + length(name) + 1, RLENGTH - length(name) - 1); return "" } /^##(INFO|FORMAT)=</ { kind = substr($$0, 3); sub(/=.*/, "", kind); field = kind "/" attr($$0, "ID"); if (field in conflict) printf "%s%s", found++ ? "," : "", field }' $@.tmp.current_header); \
+		if [ -n "$$file_exclude_fields" ]; then \
+			merge_vcf="$@.tmp.$$(basename "$$input_vcf")"; \
+			$(BCFTOOLS) annotate -x "$$file_exclude_fields" -Oz -o "$$merge_vcf" "$$input_vcf" || exit $$?; \
+			$(TABIX) -f -p vcf "$$merge_vcf" || exit $$?; \
+			printf '%s\n' "$$merge_vcf" >> $@.tmp.merge_vcf_list; \
+		else \
+			printf '%s\n' "$$input_vcf" >> $@.tmp.merge_vcf_list; \
+		fi; \
+	done < $<;
 	# Merge VCF, normalize and rehead with pipelines names (prevent empty VCFs, force single if only one VCF, separate SNP/INDEL and OTHERS to avoid bcftools norm issues with breakends)
 	# Add validation flags depth and alignments depth header
 	echo '##INFO=<ID=Validation_Depth,Number=1,Type=Float,Description="Depth metrics from BAM validation">' > $@.tmp.annotate.new_header.txt
 	echo '##INFO=<ID=Validation_Depth_Flags,Number=1,Type=String,Description="Depth metrics flag from BAM validation">' >> $@.tmp.annotate.new_header.txt
 	# Merge VCF, normalize and rehead with pipelines names (prevent empty VCFs, force single if only one VCF)
-	$(BCFTOOLS) merge --threads=$(THREADS_BY_SAMPLE) -l $< --force-samples $$( [ $$(cat $< | wc -l) -lt 2 ] && echo " --force-single " ) -m none --info-rules - $$((($$($(BCFTOOLS) merge --force-samples $$( [ $$(cat $< | wc -l) -lt 2 ] && echo " --force-single " ) $$(cat $<) | grep "^#" -v | head -n 1 | wc -l))) && echo "" || echo " --print-header ") | $(BCFTOOLS) sort | $(BCFTOOLS) reheader --threads=$(THREADS_BY_SAMPLE) -s $@.pipelines -o $@.merge_step0.vcf;
+	$(BCFTOOLS) merge --threads=$(THREADS_BY_SAMPLE) -l $@.tmp.merge_vcf_list --force-samples $$( [ $$(cat $@.tmp.merge_vcf_list | wc -l) -lt 2 ] && echo " --force-single " ) -m none --info-rules - $$((($$($(BCFTOOLS) merge --force-samples $$( [ $$(cat $@.tmp.merge_vcf_list | wc -l) -lt 2 ] && echo " --force-single " ) $$(cat $@.tmp.merge_vcf_list) | grep "^#" -v | head -n 1 | wc -l))) && echo "" || echo " --print-header ") -Ov -o $@.tmp.merge.unreheaded.vcf;
+	$(BCFTOOLS) sort $@.tmp.merge.unreheaded.vcf -o $@.tmp.merge.sorted.vcf;
+	$(BCFTOOLS) reheader --threads=$(THREADS_BY_SAMPLE) -s $@.pipelines -o $@.merge_step0.vcf $@.tmp.merge.sorted.vcf;
 	# Extract SNP and InDels with normalization
 	$(BCFTOOLS) view -v snps,mnps,indels --threads=$(THREADS_BY_SAMPLE) $@.merge_step0.vcf | $(BCFTOOLS) +fixploidy | $(BCFTOOLS) norm --threads=$(THREADS_BY_SAMPLE) -m- --multi-overlaps 0 -f $(GENOME) --force --write-index -Oz -o $@.tmp.merged.SNPINDELS.vcf.gz;
 	# Extract others variants (e.g., SVs) without normalization, to avoid issues with bcftools norm on breakends
