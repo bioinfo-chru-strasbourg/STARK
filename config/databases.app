@@ -35,6 +35,12 @@ export GENOME_REGEX
 
 # Assembly
 # Default: hg19 ; can be changed by application inheritance (e.g. GENOME.app inherit from default.app)
+if [[ " ${PARAM:-} " =~ [[:space:]]--assembly(=|[[:space:]])([^[:space:]]+) ]]; then
+	ASSEMBLY_INPUT=${BASH_REMATCH[2]}
+fi
+if [ -n "${ASSEMBLY_INPUT:-}" ]; then
+	ASSEMBLY=$ASSEMBLY_INPUT
+fi
 if [ -z "${ASSEMBLY:-}" ]; then
 	ASSEMBLY=hg19
 fi
@@ -361,33 +367,70 @@ DBFOLDER_GATK=$DBFOLDER/gatk
 
 # Main Folder for GATK configuration
 GATK_FOLDER_CONFIG=$STARK_FOLDER_CONFIG/gatk
+GATK_FOLDER_CONFIG_DEFAULT=$STARK_FOLDER_CONFIG/gatk.default
+
+# The container may bind-mount an empty user config folder over the packaged
+# defaults. Keep using user-provided files when present, but fall back to the
+# image's preserved defaults for any missing assembly resource manifest.
+GATK_CONFIG_HAS_FILES=0
+for GATK_CONFIG_FILE in "$GATK_FOLDER_CONFIG"/resources.*.tsv; do
+	if [ -f "$GATK_CONFIG_FILE" ]; then
+		GATK_CONFIG_HAS_FILES=1
+		break
+	fi
+done
+if [ "$GATK_CONFIG_HAS_FILES" -eq 0 ] && [ -d "$GATK_FOLDER_CONFIG_DEFAULT" ]; then
+	GATK_FOLDER_CONFIG=$GATK_FOLDER_CONFIG_DEFAULT
+fi
+
+GATK_RESOURCE_SNP_FILE=$GATK_FOLDER_CONFIG/resources.$ASSEMBLY.snp.tsv
+if [ ! -f "$GATK_RESOURCE_SNP_FILE" ] && [ -f "$GATK_FOLDER_CONFIG_DEFAULT/resources.$ASSEMBLY.snp.tsv" ]; then
+	GATK_RESOURCE_SNP_FILE=$GATK_FOLDER_CONFIG_DEFAULT/resources.$ASSEMBLY.snp.tsv
+fi
+GATK_RESOURCE_INDEL_FILE=$GATK_FOLDER_CONFIG/resources.$ASSEMBLY.indel.tsv
+if [ ! -f "$GATK_RESOURCE_INDEL_FILE" ] && [ -f "$GATK_FOLDER_CONFIG_DEFAULT/resources.$ASSEMBLY.indel.tsv" ]; then
+	GATK_RESOURCE_INDEL_FILE=$GATK_FOLDER_CONFIG_DEFAULT/resources.$ASSEMBLY.indel.tsv
+fi
 export GATK_FOLDER_CONFIG
 
 
 # VARIANTRECALIBRATION_SNP_RESOURCES
 VARIANTRECALIBRATION_SNP_RESOURCES=""
 # Read file containing GATK variant recalibration resources for the current assembly
-if [ -f $GATK_FOLDER_CONFIG/resources.$ASSEMBLY.snp.tsv ]; then
+if [ -f "$GATK_RESOURCE_SNP_FILE" ]; then
     # Read each line
 	VARIANTRECALIBRATION_SNP_RESOURCES=""
-	while IFS= read -r line; do
+	while IFS= read -r line || [ -n "$line" ]; do
 		VARIANTRECALIBRATION_SNP_RESOURCES="$VARIANTRECALIBRATION_SNP_RESOURCES -resource:$line"
-	done < $GATK_FOLDER_CONFIG/resources.$ASSEMBLY.snp.tsv
+	done < "$GATK_RESOURCE_SNP_FILE"
 fi;
 export VARIANTRECALIBRATION_SNP_RESOURCES
 
 # VARIANTRECALIBRATION_INDEL_RESOURCES
 VARIANTRECALIBRATION_INDEL_RESOURCES=""
 # Read file containing GATK variant recalibration resources for the current assembly
-if [ -f $GATK_FOLDER_CONFIG/resources.$ASSEMBLY.indel.tsv ]; then
+if [ -f "$GATK_RESOURCE_INDEL_FILE" ]; then
     # Read each line
 	VARIANTRECALIBRATION_INDEL_RESOURCES=""
-	while IFS= read -r line; do
+	while IFS= read -r line || [ -n "$line" ]; do
 		VARIANTRECALIBRATION_INDEL_RESOURCES="$VARIANTRECALIBRATION_INDEL_RESOURCES -resource:$line"
-	done < $GATK_FOLDER_CONFIG/resources.$ASSEMBLY.indel.tsv
+	done < "$GATK_RESOURCE_INDEL_FILE"
 fi;
 export VARIANTRECALIBRATION_INDEL_RESOURCES
 
+
+# Normalize the GATK selector here as well as in the downloader so CLI copies
+# that predate the alias still select the canonical GATK4 database block.
+DATABASES_LIST_NORMALIZED=""
+for DATABASE_SELECTOR in ${DATABASES_LIST_INPUT:-}; do
+	case "$DATABASE_SELECTOR" in
+		gatk) DATABASE_SELECTOR="gatk4" ;;
+	esac
+	DATABASES_LIST_NORMALIZED="$DATABASES_LIST_NORMALIZED $DATABASE_SELECTOR"
+done
+if [ -n "$DATABASES_LIST_NORMALIZED" ]; then
+	DATABASES_LIST_INPUT=${DATABASES_LIST_NORMALIZED# }
+fi
 
 
 # Check resources
@@ -400,6 +443,10 @@ export VARIANTRECALIBRATION_INDEL_RESOURCES
 GATK_DATABASES_SNP_LIST=$(echo $VARIANTRECALIBRATION_SNP_RESOURCES | tr '\t' ' ' | tr "-" "\n" | sed 's/resource:\([^,]*\),[^ ]* \(.*\)/\1:\2/')
 GATK_DATABASES_INDEL_LIST=$(echo $VARIANTRECALIBRATION_INDEL_RESOURCES | tr '\t' ' ' | tr "-" "\n" | sed 's/resource:\([^,]*\),[^ ]* \(.*\)/\1:\2/')
 export GATK_DATABASES_LIST=$(echo "$GATK_DATABASES_SNP_LIST$GATK_DATABASES_INDEL_LIST" | sort -u)
+if [[ " ${DATABASES_LIST_INPUT:-} " == *" gatk4 "* ]] && [ -z "${GATK_DATABASES_LIST//[[:space:]]/}" ]; then
+	echo "#[ERROR] No GATK resources are configured for assembly '$ASSEMBLY'. Check '$GATK_FOLDER_CONFIG' and the packaged GATK defaults." >>/dev/stderr
+	exit 1
+fi
 VARIANTRECALIBRATION_CHECK=1
 if [ -z "$VARIANTRECALIBRATION_CHECK_COUNT" ] || [ "$VARIANTRECALIBRATION_CHECK_COUNT" -eq 0 ]; then
 	for GATK_RESOURCE in $GATK_DATABASES_LIST; do
