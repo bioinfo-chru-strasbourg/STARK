@@ -363,31 +363,39 @@ DBFOLDER_GATK=$DBFOLDER/gatk
 GATK_FOLDER_CONFIG=$STARK_FOLDER_CONFIG/gatk
 export GATK_FOLDER_CONFIG
 
+# GATK resource files for SNP and INDEL recalibration
+GATK_RESOURCE_SNP_FILE=$GATK_FOLDER_CONFIG/resources.$ASSEMBLY.snp.tsv
+if [ ! -f "$GATK_RESOURCE_SNP_FILE" ]; then
+	echo "#[WARNING] GATK resource SNP file not found for $ASSEMBLY."
+fi
+GATK_RESOURCE_INDEL_FILE=$GATK_FOLDER_CONFIG/resources.$ASSEMBLY.indel.tsv
+if [ ! -f "$GATK_RESOURCE_INDEL_FILE" ]; then
+	echo "#[WARNING] GATK resource INDEL file not found for $ASSEMBLY."
+fi
 
 # VARIANTRECALIBRATION_SNP_RESOURCES
 VARIANTRECALIBRATION_SNP_RESOURCES=""
 # Read file containing GATK variant recalibration resources for the current assembly
-if [ -f $GATK_FOLDER_CONFIG/resources.$ASSEMBLY.snp.tsv ]; then
+if [ -f $GATK_RESOURCE_SNP_FILE ]; then
     # Read each line
 	VARIANTRECALIBRATION_SNP_RESOURCES=""
-	while IFS= read -r line; do
+	while IFS= read -r line || [ -n "$line" ]; do
 		VARIANTRECALIBRATION_SNP_RESOURCES="$VARIANTRECALIBRATION_SNP_RESOURCES -resource:$line"
-	done < $GATK_FOLDER_CONFIG/resources.$ASSEMBLY.snp.tsv
+	done < $GATK_RESOURCE_SNP_FILE
 fi;
 export VARIANTRECALIBRATION_SNP_RESOURCES
 
 # VARIANTRECALIBRATION_INDEL_RESOURCES
 VARIANTRECALIBRATION_INDEL_RESOURCES=""
 # Read file containing GATK variant recalibration resources for the current assembly
-if [ -f $GATK_FOLDER_CONFIG/resources.$ASSEMBLY.indel.tsv ]; then
+if [ -f $GATK_RESOURCE_INDEL_FILE ]; then
     # Read each line
 	VARIANTRECALIBRATION_INDEL_RESOURCES=""
-	while IFS= read -r line; do
+	while IFS= read -r line || [ -n "$line" ]; do
 		VARIANTRECALIBRATION_INDEL_RESOURCES="$VARIANTRECALIBRATION_INDEL_RESOURCES -resource:$line"
-	done < $GATK_FOLDER_CONFIG/resources.$ASSEMBLY.indel.tsv
+	done < $GATK_RESOURCE_INDEL_FILE
 fi;
 export VARIANTRECALIBRATION_INDEL_RESOURCES
-
 
 
 # Check resources
