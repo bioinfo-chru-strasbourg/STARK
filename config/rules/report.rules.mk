@@ -119,32 +119,58 @@ REMOVE_INFO_DP_BY_VALIDATION_DEPTH?=1
 # Waiting for pipeline VCF and BAM metrics for the sample
 %.merge$(POST_CALLING_MERGING).vcf: %.final_variants_files_vcf_gz %.bam_metrics_sample.list
 	# Generate pipeline name list
-	cat $< | rev | cut -d/ -f1 | rev | sed s/\.vcf.gz//gi | cut -d. -f2- > $@.pipelines
-	# Merge VCF, normalize and rehead with pipelines names (prevent empty VCFs, force single if only one VCF, separate SNP/INDEL and OTHERS to avoid bcftools norm issues with breakends)
+	cat $< \
+		| rev \
+		| cut -d/ -f1 \
+		| rev \
+		| sed s/\.vcf.gz//gi \
+		| cut -d. -f2- > $@.pipelines
 	# Add validation flags depth and alignments depth header
 	echo '##INFO=<ID=Validation_Depth,Number=1,Type=Float,Description="Depth metrics from BAM validation">' > $@.tmp.annotate.new_header.txt
 	echo '##INFO=<ID=Validation_Depth_Flags,Number=1,Type=String,Description="Depth metrics flag from BAM validation">' >> $@.tmp.annotate.new_header.txt
+	# Merge VCF, normalize and rehead with pipelines names (prevent empty VCFs, force single if only one VCF, separate SNP/INDEL and OTHERS to avoid bcftools norm issues with breakends)
 	# Merge VCF, normalize and rehead with pipelines names (prevent empty VCFs, force single if only one VCF)
-	$(BCFTOOLS) merge --threads=$(THREADS_BY_SAMPLE) -l $< --force-samples $$( [ $$(cat $< | wc -l) -lt 2 ] && echo " --force-single " ) -m none --info-rules - $$((($$($(BCFTOOLS) merge --force-samples $$( [ $$(cat $< | wc -l) -lt 2 ] && echo " --force-single " ) $$(cat $<) | grep "^#" -v | head -n 1 | wc -l))) && echo "" || echo " --print-header ") | $(BCFTOOLS) sort | $(BCFTOOLS) reheader --threads=$(THREADS_BY_SAMPLE) -s $@.pipelines -o $@.merge_step0.vcf;
+	#$(BCFTOOLS) merge --threads=$(THREADS_BY_SAMPLE) -l $< --force-samples $$( [ $$(cat $< | wc -l) -lt 2 ] && echo " --force-single " ) -m none --info-rules - $$((($$($(BCFTOOLS) merge --force-samples $$( [ $$(cat $< | wc -l) -lt 2 ] && echo " --force-single " ) $$(cat $<) | grep "^#" -v | head -n 1 | wc -l))) && echo "" || echo " --print-header ") | $(BCFTOOLS) sort | $(BCFTOOLS) reheader --threads=$(THREADS_BY_SAMPLE) -s $@.pipelines -o $@.merge_step0.vcf;
+	# Harmonize INFO/FORMAT header definitions (Number/Type) across VCFs before merging
+	$(STARK_FOLDER_BIN)/harmonize_vcf_headers.sh $< $@.tmp.harmo $(BCFTOOLS) $(THREADS_BY_SAMPLE);
+	# Count VCFs and variants (from indexes), then merge (--force-single if 1 VCF, --print-header if no variant at all)
+	NB_VCF=$$(wc -l < $@.tmp.harmo.list); \
+	NB_VARIANTS=$$(xargs -n1 $(BCFTOOLS) index -n < $@.tmp.harmo.list | awk '{s+=$$1} END{print s+0}'); \
+	$(BCFTOOLS) merge --threads=$(THREADS_BY_SAMPLE) -l $@.tmp.harmo.list --force-samples -m none --info-rules - $$( [ $$NB_VCF -lt 2 ] && echo --force-single ) $$( [ $$NB_VARIANTS -eq 0 ] && echo --print-header ) \
+		| $(BCFTOOLS) sort \
+		| $(BCFTOOLS) reheader --threads=$(THREADS_BY_SAMPLE) -s $@.pipelines -o $@.merge_step0.vcf;
 	# Extract SNP and InDels with normalization
-	$(BCFTOOLS) view -v snps,mnps,indels --threads=$(THREADS_BY_SAMPLE) $@.merge_step0.vcf | $(BCFTOOLS) +fixploidy | $(BCFTOOLS) norm --threads=$(THREADS_BY_SAMPLE) -m- --multi-overlaps 0 -f $(GENOME) --force --write-index -Oz -o $@.tmp.merged.SNPINDELS.vcf.gz;
+	$(BCFTOOLS) view -v snps,mnps,indels --threads=$(THREADS_BY_SAMPLE) $@.merge_step0.vcf \
+		| $(BCFTOOLS) +fixploidy \
+		| $(BCFTOOLS) norm --threads=$(THREADS_BY_SAMPLE) -m- --multi-overlaps 0 -f $(GENOME) --force --write-index -Oz -o $@.tmp.merged.SNPINDELS.vcf.gz;
 	# Extract others variants (e.g., SVs) without normalization, to avoid issues with bcftools norm on breakends
 	$(BCFTOOLS) view -V snps,mnps,indels --threads=$(THREADS_BY_SAMPLE) $@.merge_step0.vcf --write-index -Oz -o $@.tmp.merged.OTHERS.vcf.gz;
 	# Concat all variants, sort, normalize and fill tags (AN, AC, AF, etc.) with bcftools +fill-tags plugin
-	$(BCFTOOLS) concat $@.tmp.merged.SNPINDELS.vcf.gz $@.tmp.merged.OTHERS.vcf.gz -a --threads=$(THREADS_BY_SAMPLE) | $(BCFTOOLS) sort | $(BCFTOOLS) norm --threads=$(THREADS_BY_SAMPLE) --rm-dup exact | $(BCFTOOLS) +fill-tags -- -t AN,AC,AF,AC_Hemi,AC_Hom,AC_Het,ExcHet,HWE,MAF,NS | $(BCFTOOLS) annotate -h $@.tmp.annotate.new_header.txt --threads=$(THREADS_BY_SAMPLE) -o $@.tmp.merged.reheaded.vcf;
+	$(BCFTOOLS) concat $@.tmp.merged.SNPINDELS.vcf.gz $@.tmp.merged.OTHERS.vcf.gz -a --threads=$(THREADS_BY_SAMPLE) \
+		| $(BCFTOOLS) sort \
+		| $(BCFTOOLS) norm --threads=$(THREADS_BY_SAMPLE) --rm-dup exact \
+		| $(BCFTOOLS) +fill-tags -- -t AN,AC,AF,AC_Hemi,AC_Hom,AC_Het,ExcHet,HWE,MAF,NS \
+		| $(BCFTOOLS) annotate -h $@.tmp.annotate.new_header.txt --threads=$(THREADS_BY_SAMPLE) -o $@.tmp.merged.reheaded.vcf;
 	# Cleaning
 	rm -f $@.merge_step0.vcf;
 	# Remove INFO/DP and add validation flags depth and alignments depth (if files exist)
 	if (( $(REMOVE_INFO_DP_BY_VALIDATION_DEPTH) )); then \
 		if (( $$(ls $$(dirname $$(dirname $@))/*bam.metrics/*.validation.flags.Design.bed | wc -l) )) || (( $$(ls $$(dirname $$(dirname $@))/*bam.metrics/*.design.bed.HsMetrics.per_base_coverage.gz | wc -l) )); then \
 			if (( $$(ls $$(dirname $$(dirname $@))/*bam.metrics/*.validation.flags.Design.bed | wc -l) )); then \
-				cat $$(dirname $$(dirname $@))/*bam.metrics/*.validation.flags.Design.bed | sort -k1,1 -k2,2 | $(BEDTOOLS) merge -c 10 -o distinct | $(BGZIP) --threads=$(THREADS_BY_SAMPLE) -c --index --index-name $@.tmp.flags.bed.gz.tbi > $@.tmp.flags.bed.gz; \
+				cat $$(dirname $$(dirname $@))/*bam.metrics/*.validation.flags.Design.bed \
+					| sort -k1,1 -k2,2 \
+					| $(BEDTOOLS) merge -c 10 -o distinct \
+					| $(BGZIP) --threads=$(THREADS_BY_SAMPLE) -c --index --index-name $@.tmp.flags.bed.gz.tbi > $@.tmp.flags.bed.gz; \
 				$(BCFTOOLS) annotate --threads=$(THREADS_BY_SAMPLE) -x INFO/DP -a $@.tmp.flags.bed.gz -c CHROM,POS,TO,INFO/Validation_Depth_Flags -l Validation_Depth_Flags:unique $@.tmp.merged.reheaded.vcf > $@.tmp.merged.reheaded.flags.vcf; \
 			else \
 				cp $@.tmp.merged.reheaded.vcf $@.tmp.merged.reheaded.flags.vcf; \
 			fi; \
 			if (( $$(ls $$(dirname $$(dirname $@))/*bam.metrics/*.design.bed.HsMetrics.per_base_coverage.gz | wc -l) )); then \
-				$(UNGZ) -c $$(dirname $$(dirname $@))/*bam.metrics/*.design.bed.HsMetrics.per_base_coverage.gz | cut -f1,2,4 | grep ^chrom -v | sort -k1,1 -k2,2n | $(BGZIP) -c > $@.tmp.depth.tab.gz; \
+				$(UNGZ) -c $$(dirname $$(dirname $@))/*bam.metrics/*.design.bed.HsMetrics.per_base_coverage.gz \
+					| cut -f1,2,4 \
+					| grep ^chrom -v \
+					| sort -k1,1 -k2,2n \
+					| $(BGZIP) -c > $@.tmp.depth.tab.gz; \
 				tabix -s1 -b2 -e2 $@.tmp.depth.tab.gz; \
 				$(BCFTOOLS) annotate --threads=$(THREADS_BY_SAMPLE) -x INFO/DP -a $@.tmp.depth.tab.gz -c CHROM,POS,INFO/Validation_Depth -l Validation_Depth:avg $@.tmp.merged.reheaded.flags.vcf > $@; \
 			else \
@@ -165,11 +191,17 @@ REMOVE_INFO_DP_BY_VALIDATION_DEPTH?=1
 	$(STARK_FOLDER_BIN)/fix_vcf_header.sh --input=$< --output=$@.tmp00.vcf --threads=$(THREADS_BY_SAMPLE) --bcftools=$(BCFTOOLS) $(FIX_VCF_HEADER_REFORMAT_option);
 	# Normalisation for 1 variant per line (no multiple variants), and genotype 0/0* or 0|0* to ./., and genotype ./.* to ./.
 	if [ "$(VCF_MISSING_GENOTYPE)" = "missing" ]; then \
-		$(BCFTOOLS) norm -m- $@.tmp00.vcf --threads $(THREADS_BY_SAMPLE) --force | $(BCFTOOLS) +setGT -- -t q -i 'GT="\./\." || GT="\.|\." || GT="0/\." || GT="\./0" || GT="0|\." || GT="\.|0"' -n '.' | $(BCFTOOLS) view --threads $(THREADS_BY_SAMPLE) > $@.tmp0.vcf; \
+		$(BCFTOOLS) norm -m- $@.tmp00.vcf --threads $(THREADS_BY_SAMPLE) --force \
+			| $(BCFTOOLS) +setGT -- -t q -i 'GT="\./\." || GT="\.|\." || GT="0/\." || GT="\./0" || GT="0|\." || GT="\.|0"' -n '.' \
+			| $(BCFTOOLS) view --threads $(THREADS_BY_SAMPLE) > $@.tmp0.vcf; \
 	elif [ "$(VCF_MISSING_GENOTYPE)" = "missing_clean" ]; then \
-		$(BCFTOOLS) norm -m- $@.tmp00.vcf --threads $(THREADS_BY_SAMPLE) --force | $(BCFTOOLS) +setGT -- -t q -i 'GT="\./\." || GT="\.|\." || GT="0/\." || GT="\./0" || GT="0|\." || GT="\.|0"' -n '.' | awk -f $(STARK_FOLDER_BIN)/vcf_missing_clean.awk | $(BCFTOOLS) view --threads $(THREADS_BY_SAMPLE) > $@.tmp0.vcf; \
+		$(BCFTOOLS) norm -m- $@.tmp00.vcf --threads $(THREADS_BY_SAMPLE) --force \
+			| $(BCFTOOLS) +setGT -- -t q -i 'GT="\./\." || GT="\.|\." || GT="0/\." || GT="\./0" || GT="0|\." || GT="\.|0"' -n '.' \
+			| awk -f $(STARK_FOLDER_BIN)/vcf_missing_clean.awk \
+			| $(BCFTOOLS) view --threads $(THREADS_BY_SAMPLE) > $@.tmp0.vcf; \
 	else \
-		$(BCFTOOLS) norm -m- $@.tmp00.vcf --threads $(THREADS_BY_SAMPLE) --force | $(BCFTOOLS) view --threads $(THREADS_BY_SAMPLE) > $@.tmp0.vcf; \
+		$(BCFTOOLS) norm -m- $@.tmp00.vcf --threads $(THREADS_BY_SAMPLE) --force \
+			| $(BCFTOOLS) view --threads $(THREADS_BY_SAMPLE) > $@.tmp0.vcf; \
 	fi;
 	# HOWARD annotation prioritization calculation process
 	$(HOWARD) process $(HOWARD_CONFIG_OPTIONS) $(HOWARD_PRIORITIZATION_CONFIG_OPTIONS) $(HOWARD_CALCULATION_CONFIG_OPTIONS) --input=$@.tmp0.vcf --output=$@.tmp00.vcf --param=$(HOWARD_PARAM_REPORT) --assembly=$(ASSEMBLY) --threads=$(THREADS_BY_SAMPLE) --memory=$$( (( $(MEMORY_BY_SAMPLE) > $(MEMORY) )) && echo "$(MEMORY_BY_SAMPLE)" || echo "$(MEMORY)" )G
@@ -222,7 +254,8 @@ REMOVE_INFO_DP_BY_VALIDATION_DEPTH?=1
 %.variants: $(VCF_REPORT_FILES)
 	# List of final VCF files
 	echo $^ | tr " " "\n" | tr "\t" "\n" | grep "final.vcf.gz$$" > $@.tmp.vcf_list
-	$(BCFTOOLS) merge --threads=$(THREADS) -l $@.tmp.vcf_list -m none --force-samples $$([ $$(cat $@.tmp.vcf_list | wc -l) -lt 2 ] && echo " --force-single ") | $(BCFTOOLS) filter --threads=$(THREADS) -S . -e 'GT=="0/0" | GT=="0|0"' > $@.tmp.merged.vcf;
+	$(BCFTOOLS) merge --threads=$(THREADS) -l $@.tmp.vcf_list -m none --force-samples $$([ $$(cat $@.tmp.vcf_list | wc -l) -lt 2 ] && echo " --force-single ") \
+		| $(BCFTOOLS) filter --threads=$(THREADS) -S . -e 'GT=="0/0" | GT=="0|0"' > $@.tmp.merged.vcf;
 	# HOWARD annotation
 	$(HOWARD) process $(HOWARD_CONFIG_OPTIONS) $(HOWARD_PRIORITIZATION_CONFIG_OPTIONS) $(HOWARD_CALCULATION_CONFIG_OPTIONS) --input=$@.tmp.merged.vcf --output=$@.tmp.merged.annotated.vcf --param=$(HOWARD_PARAM_ANALYSIS) --assembly=$(ASSEMBLY) --threads=$(THREADS)
 	# Clean INFO spaces
