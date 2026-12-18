@@ -1701,7 +1701,7 @@ if [ ! -z "$RUNS" ]; then
 							log_prefix "DEBUG" "$line" "$LOGGING_STYLE"
 						done < $RUN_CONFIG_FILE
 						# Print the content of the RUN config file in JSON format if DEBUG is enabled, line by line with log_prefix
-						log_prefix "DEBUG" "RUN config file '$RUN_CONFIG_FILE' to options"
+						log_prefix "DEBUG" "RUN config file '$RUN_CONFIG_FILE' to options" "$LOGGING_STYLE"
 						while IFS= read -r line; do
 							log_prefix "DEBUG" "$line" "$LOGGING_STYLE"
 						done < <($PYTHON $STARK_FOLDER_BIN/json_to_options.py $RUN_CONFIG_FILE)
