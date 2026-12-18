@@ -7,8 +7,8 @@
 
 SCRIPT_NAME="STARKLaunch"
 SCRIPT_DESCRIPTION="STARK launch RUN or FASTQ/BAM analysis"
-SCRIPT_RELEASE="0.9.3.0"
-SCRIPT_DATE="25/06/2025"
+SCRIPT_RELEASE="1.0.0"
+SCRIPT_DATE="18/12/2026"
 SCRIPT_AUTHOR="Antony Le Bechec"
 SCRIPT_COPYRIGHT="IRC"
 SCRIPT_LICENCE="GNU-AGPL"
@@ -20,6 +20,7 @@ RELEASE_NOTES=$RELEASE_NOTES"# 0.9.2.0-19/09/2021: add parameters\n";
 RELEASE_NOTES=$RELEASE_NOTES"# 0.9.2.1-19/09/2021: add favorites parameter\n";
 RELEASE_NOTES=$RELEASE_NOTES"# 0.9.2.2-19/10/2021: add pedigree parameter\n";
 RELEASE_NOTES=$RELEASE_NOTES"# 0.9.3.0-25/06/2025: STARK release 19 compatibility\n";
+RELEASE_NOTES=$RELEASE_NOTES"# 1.0.0-18/12/2026: STARK major release\n";
 
 # Script folder
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
@@ -1170,8 +1171,8 @@ fi;
 
 if [ ! -z "$RUNS" ]; then
 
-	log_prefix "INFO" "Test Runs Analysis" "$LOGGING_STYLE"
-
+	#  Log
+	log_prefix "INFO" "Runs Analysis" "$LOGGING_STYLE"
 
 	# Check RUN folders
 	RUNS_TO_LAUNCH=""
@@ -1381,6 +1382,9 @@ if [ ! -z "$RUNS" ]; then
 				DEM_PARAM="$DEM_PARAM --demultiplex_folder=$DEMULTIPLEXING_FOLDER "		# Demultiplexing folder
 				DEM_PARAM="$DEM_PARAM --samplesheet=$RUN_SAMPLESHEET "					# SampleSheet
 				DEM_PARAM="$DEM_PARAM --threads=$THREADS_INPUT "						# Input threads
+				DEM_PARAM="$DEM_PARAM --logging-style=$LOGGING_STYLE "					# Logging style
+				DEM_PARAM="$DEM_PARAM --no_header "										# No header
+				#(($NO_HEADER)) && DEM_PARAM="$DEM_PARAM --no_header "					# No header
 				(($VERBOSE)) && DEM_PARAM="$DEM_PARAM --verbose "						# Verbose
 				(($DEBUG)) && DEM_PARAM="$DEM_PARAM --debug "							# Debug
 				
@@ -1651,47 +1655,57 @@ if [ ! -z "$RUNS" ]; then
 					RUN_CONFIG_FILE=$TMP_FOLDER_TMP_R/$APP_ONE.analysis.json
 
 					> $RUN_CONFIG_FILE
+					# Initialize JSON object for RUN config file
 					echo "{" >> $RUN_CONFIG_FILE
 					# APP
-					echo "\"app\":\"$APP_ONE\"," >> $RUN_CONFIG_FILE
+					echo "    \"app\":\"$APP_ONE\"," >> $RUN_CONFIG_FILE
 					# RUN
-					echo "\"analysis_name\":\"$RUN_ANALYSIS_NAME\"," >> $RUN_CONFIG_FILE
+					echo "    \"analysis_name\":\"$RUN_ANALYSIS_NAME\"," >> $RUN_CONFIG_FILE
 					# ANALYSIS TAG
-					echo "\"analysis_tag\":\"${ANALYSIS_TAG}\"," >> $RUN_CONFIG_FILE
+					echo "    \"analysis_tag\":\"${ANALYSIS_TAG}\"," >> $RUN_CONFIG_FILE
 					# SAMPLE NAME
-					echo "\"sample\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u | awk -F"," -v APP=$APP_ONE '$1==APP{print $3}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
+					echo "    \"sample\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u | awk -F"," -v APP=$APP_ONE '$1==APP{print $3}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
 					# SAMPLE NAME
-					echo "\"sample_tag\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u | awk -F"," -v APP=$APP_ONE '$1==APP{print $12}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
+					echo "    \"sample_tag\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u | awk -F"," -v APP=$APP_ONE '$1==APP{print $12}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
 					# FASTQ R1/R2
-					echo "\"reads1\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u | awk -F"," -v APP=$APP_ONE '$1==APP{print $4}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
-					echo "\"reads2\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u | awk -F"," -v APP=$APP_ONE '$1==APP{print $5}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
-					echo "\"index1\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u | awk -F"," -v APP=$APP_ONE '$1==APP{print $6}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
-					echo "\"index2\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u | awk -F"," -v APP=$APP_ONE '$1==APP{print $7}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
-					echo "\"other_files\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u| awk -F"," -v APP=$APP_ONE '$1==APP{print $13}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
+					echo "    \"reads1\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u | awk -F"," -v APP=$APP_ONE '$1==APP{print $4}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
+					echo "    \"reads2\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u | awk -F"," -v APP=$APP_ONE '$1==APP{print $5}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
+					echo "    \"index1\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u | awk -F"," -v APP=$APP_ONE '$1==APP{print $6}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
+					echo "    \"index2\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u | awk -F"," -v APP=$APP_ONE '$1==APP{print $7}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
+					echo "    \"other_files\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u| awk -F"," -v APP=$APP_ONE '$1==APP{print $13}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
 					# MANIFEST
-					echo "\"design\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u| awk -F"," -v APP=$APP_ONE '$1==APP{print $8}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
+					echo "    \"design\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u| awk -F"," -v APP=$APP_ONE '$1==APP{print $8}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
 					# GENES
-					echo "\"genes\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u| awk -F"," -v APP=$APP_ONE '$1==APP{print $9}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
+					echo "    \"genes\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u| awk -F"," -v APP=$APP_ONE '$1==APP{print $9}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
 					# TRANSCRIPTS
-					echo "\"transcripts\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u| awk -F"," -v APP=$APP_ONE '$1==APP{print $10}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
+					echo "    \"transcripts\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u| awk -F"," -v APP=$APP_ONE '$1==APP{print $10}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
 					# PEDIGREE
-					echo "\"pedigree\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u| awk -F"," -v APP=$APP_ONE '$1==APP{print $11}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
-
+					echo "    \"pedigree\":\""$(cat $APP_ONE_RUN_CONFIG_FILE | sort -u| awk -F"," -v APP=$APP_ONE '$1==APP{print $11}' | tr '\n' ',' | sed s/,$//)"\"," >> $RUN_CONFIG_FILE
 					# REPOSITORY
-					echo "\"repository\":\"$FOLDER_REPOSITORY_ONE\"," >> $RUN_CONFIG_FILE
+					echo "    \"repository\":\"$FOLDER_REPOSITORY_ONE\"," >> $RUN_CONFIG_FILE
 					# ARCHIVE
-					echo "\"archives\":\"$FOLDER_ARCHIVES_ONE\"," >> $RUN_CONFIG_FILE
+					echo "    \"archives\":\"$FOLDER_ARCHIVES_ONE\"," >> $RUN_CONFIG_FILE
 					# FAVORITES
-					echo "\"favorites\":\"$FOLDER_FAVORITES_ONE\"," >> $RUN_CONFIG_FILE
-
+					echo "    \"favorites\":\"$FOLDER_FAVORITES_ONE\"," >> $RUN_CONFIG_FILE
 					# SAMPLESHEET
-					echo "\"samplesheet\":\"$RUN_SAMPLESHEET\"" >> $RUN_CONFIG_FILE
-
-					#echo "\"comment\":\"Analysis for APP $APP_ONE\"" >> $RUN_CONFIG_FILE
+					echo "    \"samplesheet\":\"$RUN_SAMPLESHEET\"" >> $RUN_CONFIG_FILE
+					# Close JSON object for RUN config file
 					echo "}" >> $RUN_CONFIG_FILE
 
-					(($DEBUG)) && log_prefix "DEBUG" "RUN config file '$RUN_CONFIG_FILE' in JSON" "$LOGGING_STYLE" && cat $RUN_CONFIG_FILE
-					(($DEBUG)) && log_prefix "DEBUG" "RUN config file '$RUN_CONFIG_FILE' to options" "$LOGGING_STYLE" && $PYTHON $STARK_FOLDER_BIN/json_to_options.py $RUN_CONFIG_FILE
+					# Log
+					if (($DEBUG)); then
+						log_prefix "DEBUG" "RUN config file '$RUN_CONFIG_FILE' created" "$LOGGING_STYLE"
+						# Print the content of the RUN config file if DEBUG is enabled, line by line with log_prefix
+						log_prefix "DEBUG" "RUN config file '$RUN_CONFIG_FILE' in JSON" "$LOGGING_STYLE"
+						while IFS= read -r line; do
+							log_prefix "DEBUG" "$line" "$LOGGING_STYLE"
+						done < $RUN_CONFIG_FILE
+						# Print the content of the RUN config file in JSON format if DEBUG is enabled, line by line with log_prefix
+						log_prefix "DEBUG" "RUN config file '$RUN_CONFIG_FILE' to options"
+						while IFS= read -r line; do
+							log_prefix "DEBUG" "$line" "$LOGGING_STYLE"
+						done < <($PYTHON $STARK_FOLDER_BIN/json_to_options.py $RUN_CONFIG_FILE)
+					fi;
 
 					ANALYSIS_FILES="$ANALYSIS_FILES,$RUN_CONFIG_FILE"
 

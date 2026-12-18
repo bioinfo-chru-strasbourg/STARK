@@ -7,8 +7,8 @@
 
 SCRIPT_NAME="LaunchSample"
 SCRIPT_DESCRIPTION="Launch a Sample Analysis"
-SCRIPT_RELEASE="0.9.8"
-SCRIPT_DATE="16/02/2023"
+SCRIPT_RELEASE="1.0.0"
+SCRIPT_DATE="18/12/2026"
 SCRIPT_AUTHOR="Antony Le Bechec"
 SCRIPT_COPYRIGHT="HUS"
 SCRIPT_LICENCE="GNU-AGPL"
@@ -24,6 +24,7 @@ RELEASE_NOTES=$RELEASE_NOTES"# 0.9.7.0-06/09/2021: Include UMI treatment, rebuil
 RELEASE_NOTES=$RELEASE_NOTES"# 0.9.7.1-15/10/2021: Include Favorites folder.\n";
 RELEASE_NOTES=$RELEASE_NOTES"# 0.9.7.2-11/11/2021: Add subfolder files patterns.\n";
 RELEASE_NOTES=$RELEASE_NOTES"# 0.9.8-16/02/2023: Fix analysis.log, improve IGV sessions.\n";
+RELEASE_NOTES=$RELEASE_NOTES"# 1.0.0-18/12/2026: LaunchSample major release\n";
 
 # Script folder
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
@@ -265,7 +266,7 @@ do
 			shift 2
 			;;
 		--runs)
-			#RUNS="$2"
+			RUNS="$2"
 			shift 2
 			;;
 		--keep-going)
@@ -339,23 +340,6 @@ PERMS="a+rwx"
 COMMAND_COPY="rsync -auczqAXhi --no-links --no-owner --no-group --perms"
 COMMAND_COPY_NO_COMPRESS="rsync -aucqAXhi --no-links --no-owner --no-group --perms"
 COMMAND_LINK="ln "
-
-
-# FUNCTIONS
-#############
-
-# # function in_array
-# # input: $element $array
-# in_array () 
-# { 
-#     param=$1;
-#     shift;
-#     for elem in "$@";
-#     do
-#         [[ "$param" = "$elem" ]] && return 0;
-#     done;
-#     return 1
-# }
 
 
 # General options
@@ -531,8 +515,6 @@ if [ "$OTHER_FILES" != "" ]; then
 fi;
 
 
-# DETECT_ADAPTER_FOR_PE
-
 # BED
 BED_DEFAULT="";
 BED_RELOCATED=""
@@ -681,6 +663,7 @@ SAMPLE_CHECKED=""
 SAMPLE_ARRAY=($SAMPLE);
 RUN_CHECKED=""
 RUN_ARRAY=($RUN);
+RUNS_ARRAY=($RUNS);
 BED_CHECKED=""
 BED_ARRAY=($BED_INPUT);
 BEDFILE_GENES_CHECKED=""
@@ -952,7 +935,7 @@ if [ -z "$SAMPLE_PROJECT" ]; then SAMPLE_PROJECT="UNKNOWN"; fi;
 if [ -z "$APP_NAME" ]; then APP_NAME="UNKNOWN"; fi;
 
 
-
+# DEBUG INFORMATION
 if (($DEBUG)); then
 	log_prefix "DEBUG" "FOLDER_REPOSITORY=$FOLDER_REPOSITORY" "$LOGGING_STYLE"
 	log_prefix "DEBUG" "FOLDER_ARCHIVES=$FOLDER_ARCHIVES" "$LOGGING_STYLE"
@@ -966,6 +949,7 @@ if (($DEBUG)); then
 fi;
 
 
+# Convert input variables to arrays for easier handling
 SAMPLE_ARRAY=($SAMPLE);
 FASTQ_ARRAY=($FASTQ);
 FASTQ_R2_ARRAY=($FASTQ_R2);
@@ -973,6 +957,7 @@ INDEX1_ARRAY=($INDEX1);
 INDEX2_ARRAY=($INDEX2);
 OTHER_FILES_ARRAY=($OTHER_FILES);
 RUN_ARRAY=($RUN);
+RUNS_ARRAY=($RUNS);
 BED_ARRAY=($BED);
 BEDFILE_GENES_ARRAY=($BEDFILE_GENES);
 TRANSCRIPTS_ARRAY=($TRANSCRIPTS);
@@ -1024,8 +1009,30 @@ for RUU in $RUN_UNIQ; do
 	touch $LOGFILE_DEM_RUN
 
 	### Find demultiplexing log
-	if [ -e $DEMULTIPLEXING/$RUU/demultiplexing.configuration.log ]; then
+	# find run real path from RUN_ARRAY and RUNS_ARRAY base on idex in array
+	RUN_DEM_PATH=""
+	RUN_DEM_NAME=""
+	for i in "${!RUN_ARRAY[@]}"; do
+		if [ "${RUN_ARRAY[$i]}" == "$RUU" ]; then
+			# First element with split on ":"
+			RUN_DEM_PATH="${RUNS_ARRAY[$i]%%:*}"
+			# Second element with split on ":"
+			RUN_DEM_NAME="${RUNS_ARRAY[$i]##*:}"
+			break
+		fi
+	done
+	(($DEBUG)) && log_prefix "DEBUG" "Raw path for $RUU: $RUN_DEM_PATH" "$LOGGING_STYLE"
+	(($DEBUG)) && log_prefix "DEBUG" "Raw name for $RUU: $RUN_DEM_NAME" "$LOGGING_STYLE"
+
+	# Check if demultiplexing configuration log exists and copy it to the analysis log directory
+	if [ -e $RUN_DEM_PATH/demultiplexing.configuration.log ]; then
+		(($DEBUG)) && log_prefix "DEBUG" "Found demultiplexing configuration log for $RUU: $RUN_DEM_PATH/demultiplexing.configuration.log" "$LOGGING_STYLE"
+		cp -pf $RUN_DEM_PATH/demultiplexing.configuration.log $LOGFILE_DEM_RUN
+	elif [ -e $DEMULTIPLEXING/$RUU/demultiplexing.configuration.log ]; then
+		(($DEBUG)) && log_prefix "DEBUG" "Found demultiplexing configuration log for $RUU: $DEMULTIPLEXING/$RUU/demultiplexing.configuration.log" "$LOGGING_STYLE"
 		cp -pf $DEMULTIPLEXING/$RUU/demultiplexing.configuration.log $LOGFILE_DEM_RUN
+	else
+		(($DEBUG)) && log_prefix "DEBUG" "Demultiplexing configuration log not found for $RUU: $RUN_DEM_PATH/demultiplexing.configuration.log" "$LOGGING_STYLE"
 	fi;
 
 	# INPUT

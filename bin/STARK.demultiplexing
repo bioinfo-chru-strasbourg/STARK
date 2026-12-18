@@ -7,8 +7,8 @@
 
 SCRIPT_NAME="IlluminaRunDemultiplexing"
 SCRIPT_DESCRIPTION="Demultiplexing of an Illumina Run"
-SCRIPT_RELEASE="0.9.11"
-SCRIPT_DATE="31/03/2026"
+SCRIPT_RELEASE="1.0.0"
+SCRIPT_DATE="/12/2026"
 SCRIPT_AUTHOR="Antony Le Bechec"
 SCRIPT_COPYRIGHT="HUS"
 SCRIPT_LICENCE="GNU GPLA V3"
@@ -19,6 +19,7 @@ RELEASE_NOTES=$RELEASE_NOTES"# 0.9.8b-26/11/2015: SampleSheet as input option. A
 RELEASE_NOTES=$RELEASE_NOTES"# 0.9.9b-26/09/2016: Cleaning Sample Name in the Sample Sheet by removing spaces.\n";
 RELEASE_NOTES=$RELEASE_NOTES"# 0.9.10b-25/03/2019: Cleaning Sample Name in the Sample Sheet by removing spaces.\n";
 RELEASE_NOTES=$RELEASE_NOTES"# 0.9.11-31/03/2026: Change log format.\n";
+RELEASE_NOTES=$RELEASE_NOTES"# 1.0.0-18/12/2026: STARK demultiplexing major release\n";
 
 # Script folder
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
@@ -28,9 +29,9 @@ ENV_CONFIG=$(find -L $SCRIPT_DIR/.. -name config.app)
 source $ENV_CONFIG
 
 # Timestamp
-function timestamp() {
-    date +"%Y-%m-%d %H:%M:%S"
-}
+# function timestamp() {
+#     date +"%Y-%m-%d %H:%M:%S"
+# }
 
 # Header
 function header () {
@@ -79,16 +80,13 @@ function usage {
 	echo "#";
 }
 
-# header
-header;
-
 
 
 ####################################################################################################################################
 # Getting parameters from the input
 #-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # ":" tells that the option has a required argument, "::" tells that the option has an optional argument, no ":" tells no argument
-ARGS=$(getopt -o "e:r:o:l:t:b:vdnh" --long "env:,app:,application:,run:,output:,demultiplex_folder:,samplesheet:,threads:,threads_loading:,threads_writing:,barcode_mismatches:,use_bases_mask:,mask_short_adapter_reads:,verbose,debug,release,help" -- "$@" 2> /dev/null)
+ARGS=$(getopt -o "e:r:o:l:t:b:vdnh" --long "env:,app:,application:,run:,output:,demultiplex_folder:,samplesheet:,threads:,threads_loading:,threads_writing:,barcode_mismatches:,use_bases_mask:,mask_short_adapter_reads:,verbose,debug,no_header,logging-style:,release,help" -- "$@" 2> /dev/null)
 [ $? -ne 0 ] && \
 	echo "Error in the argument list." "Use -h or --help to display the help." >&2 && usage && \
 	exit 1
@@ -144,9 +142,17 @@ do
 			VERBOSE=1
 			shift 1
 			;;
+		--logging-style)
+			LOGGING_STYLE="$2"
+			shift 2
+			;;
 		-d|--debug)
 			VERBOSE=1
 			DEBUG=1
+			shift 1
+			;;
+		--no_header)
+			NO_HEADER=1
 			shift 1
 			;;
 		-n|--release)
@@ -165,6 +171,10 @@ do
 			;;
 	esac
 done
+
+# header
+((NO_HEADER)) || header;
+
 #-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ####################################################################################################################################
@@ -175,24 +185,24 @@ then
 	echo "Option --run is required. " "Use -h or --help to display the help." && usage && exit 1;
 fi
 
-echo ""
+#echo ""
 
 # APPLICATION
 ENV=$(find_app "$APP" "$STARK_FOLDER_APPS")
 source_app "$APP" "$STARK_FOLDER_APPS"
 
 # RUN FOLDER_RUN
-[ ! -d $RUN ] && echo "["$(timestamp)" | ERROR] No RUN folder '$RUN'" && exit 0;
-echo "["$(timestamp)" | INFO] RUN folder: $RUN";
+[ ! -d $RUN ] && log_prefix "ERROR" "No RUN folder '$RUN'" "$LOGGING_STYLE" && exit 0;
+log_prefix "INFO" "RUN folder: $RUN" "$LOGGING_STYLE"
 RUN_NAME=$(basename $RUN)
-echo "["$(timestamp)" | INFO] RUN name: $RUN_NAME";
+log_prefix "INFO" "RUN name: $RUN_NAME" "$LOGGING_STYLE"
 
 # Demultiplexing folder
 [ "$DEMULTIPLEXING_DIR_INPUT" != "" ] && [ -d $DEMULTIPLEXING_DIR_INPUT ] && DEMULTIPLEXING_DIR=$DEMULTIPLEXING_DIR_INPUT
 [ ! -d $DEMULTIPLEXING_DIR ] && DEMULTIPLEXING_DIR=$DEMULTIPLEXING_FOLDER
 [ ! -d $DEMULTIPLEXING_DIR ] && DEMULTIPLEXING_DIR=$RUN
-[ ! -d $DEMULTIPLEXING_DIR ] && echo "["$(timestamp)" | ERROR] No Demultiplexing folder" && exit 0;
-echo "["$(timestamp)" | INFO] Demultiplexing folder: $DEMULTIPLEXING_DIR"
+[ ! -d $DEMULTIPLEXING_DIR ] && log_prefix "ERROR" "No Demultiplexing folder" "$LOGGING_STYLE" && exit 0;
+log_prefix "INFO" "Demultiplexing folder: $DEMULTIPLEXING_DIR" "$LOGGING_STYLE"
 
 # Find SampleSheet
 RUN_SAMPLESHEET=""
@@ -201,8 +211,8 @@ RUN_SAMPLESHEET=""
 # sampleSheet within the RUN folder
 [ -z $RUN_SAMPLESHEET ] && RUN_SAMPLESHEET=$RUN/SampleSheet.csv
 # Echo
-[ ! -e $RUN_SAMPLESHEET ] && echo "["$(timestamp)" | ERROR] No SampleSheet for RUN '$RUN'" && exit 0;
-echo "["$(timestamp)" | INFO] SampleSheet: $RUN_SAMPLESHEET";
+[ ! -e $RUN_SAMPLESHEET ] && log_prefix "ERROR" "No SampleSheet for RUN '$RUN'" "$LOGGING_STYLE" && exit 0;
+log_prefix "INFO" "SampleSheet: $RUN_SAMPLESHEET" "$LOGGING_STYLE"
 
 # CORES
 [ -z $CORES ] && CORES=$(get_cores)
@@ -217,7 +227,7 @@ fi;
 if [[ $THREADS_INPUT =~ $re ]] && [ "$THREADS_INPUT" != "" ]; then
 	THREADS=$THREADS_INPUT;
 fi;
-echo "["$(timestamp)" | INFO] Threads processing: $THREADS";
+log_prefix "INFO" "Threads processing: $THREADS" "$LOGGING_STYLE"
 
 # THREADS LOADING
 if ! [[ $THREADS_LOADING =~ $re ]] || [ -z "$THREADS_LOADING" ] || [ "$THREADS_LOADING" == "" ] || [ $THREADS_LOADING -gt $CORES ] ; then
@@ -226,7 +236,7 @@ fi;
 if [[ $THREADS_LOADING_INPUT =~ $re ]] && [ "$THREADS_LOADING_INPUT" != "" ]; then
 	THREADS_LOADING=$THREADS_LOADING_INPUT;
 fi;
-echo "["$(timestamp)" | INFO] Threads loading: $THREADS_LOADING";
+log_prefix "INFO" "Threads loading: $THREADS_LOADING" "$LOGGING_STYLE"
 
 # THREADS WRITING
 if ! [[ $THREADS_WRITING =~ $re ]] || [ -z "$THREADS_WRITING" ] || [ "$THREADS_WRITING" == "" ] || [ $THREADS_WRITING -gt $CORES ] ; then
@@ -235,7 +245,7 @@ fi;
 if [[ $THREADS_WRITING_INPUT =~ $re ]] && [ "$THREADS_WRITING_INPUT" != "" ]; then
 	THREADS_WRITING=$THREADS_WRITING_INPUT;
 fi;
-echo "["$(timestamp)" | INFO] Threads writing: $THREADS_WRITING";
+log_prefix "INFO" "Threads writing: $THREADS_WRITING" "$LOGGING_STYLE"
 
 
 # BARCODE_MISMATCHES
@@ -245,7 +255,7 @@ fi;
 if [[ $BARCODE_MISMATCHES_INPUT =~ $re ]] && [ "$BARCODE_MISMATCHES_INPUT" != "" ]; then
 	BARCODE_MISMATCHES=$BARCODE_MISMATCHES_INPUT;
 fi;
-echo "["$(timestamp)" | INFO] Barcode Mismatches: $BARCODE_MISMATCHES";
+log_prefix "INFO" "Barcode Mismatches: $BARCODE_MISMATCHES" "$LOGGING_STYLE"
 
 
 # Config
@@ -261,19 +271,20 @@ ADAPTERS=$OUTPUT_DIR/adapters.txt
 MAKEFILE=$OUTPUT_DIR/Makefile
 
 
-(($DEBUG)) && echo "["$(timestamp)" | INFO] BCL2FASTQ=$BCL2FASTQ"
-(($DEBUG)) && echo "["$(timestamp)" | INFO] OUTPUT_DIR=$OUTPUT_DIR"
-(($DEBUG)) && echo "["$(timestamp)" | INFO] LOGFILE=$LOGFILE"
+(($DEBUG)) && log_prefix "INFO" "BCL2FASTQ=$BCL2FASTQ" "$LOGGING_STYLE"
+(($DEBUG)) && log_prefix "INFO" "OUTPUT_DIR=$OUTPUT_DIR" "$LOGGING_STYLE"
+(($DEBUG)) && log_prefix "INFO" "LOGFILE=$LOGFILE" "$LOGGING_STYLE"
 
 # create Output/demultiplexing folder
 mkdir -p $OUTPUT_DIR
 
 # LOG
 echo "#[`date`] Demultiplexing Configuration log" > $LOGFILE
+	
 
 # Copy and Cleaning SampleSheet SampleName
 # Empty SampleSheet
-(($VERBOSE)) && echo "["$(timestamp)" | INFO] Copy and Cleaning SampleSheet";
+(($VERBOSE)) && log_prefix "INFO" "Copy and Cleaning SampleSheet" "$LOGGING_STYLE"
 > $DEM_SAMPLESHEET
 # Find header before DATA section
 DATA_SECTION_LINE=$(grep "^\[Data\]" $RUN_SAMPLESHEET -n | awk -F: '{print $1}')
@@ -282,68 +293,68 @@ head -n $SAMPLE_SECTION_FIRST_LINE $RUN_SAMPLESHEET > $DEM_SAMPLESHEET
 # print DATA section and the rest
 tail -n $(($SAMPLE_SECTION_FIRST_LINE-$(grep ^ -c $RUN_SAMPLESHEET))) $RUN_SAMPLESHEET | sed '/^[[:space:]]*$/d' | awk -F"," '{gsub(/ /,"_",$1)} {gsub(/ /,"_",$2)} {LINE=$1","$2} {for(i=3;i<=NF;++i)LINE=LINE","$i} {print LINE}' >> $DEM_SAMPLESHEET
 # LOG
-echo "["$(timestamp)" | `date`] COMMAND: $COMMAND" >> $LOGFILE && $COMMAND >> $LOGFILE
 
 # Manifests_list
-(($VERBOSE)) && echo "["$(timestamp)" | INFO] Create manifests and indexes list file";
+(($VERBOSE)) && log_prefix "INFO" "Create manifests and indexes list file" "$LOGGING_STYLE"
 COMMAND="$PYTHON $SCRIPT_DIR/SampleSheet.py $DEM_SAMPLESHEET $MANIFESTS_LIST manifests_list $RUN"
 # LOG
 echo "#[`date`] COMMAND: $COMMAND" >> $LOGFILE && $COMMAND >> $LOGFILE
 
 # Manifests
-(($VERBOSE)) && echo "["$(timestamp)" | INFO] Create manifests file and copy all manifests";
+(($VERBOSE)) && log_prefix "INFO" "Create manifests file and copy all manifests" "$LOGGING_STYLE"
 COMMAND="$PYTHON $SCRIPT_DIR/SampleSheet.py $DEM_SAMPLESHEET $MANIFESTS manifests $RUN"
 # LOG
 echo "#[`date`] COMMAND: $COMMAND" >> $LOGFILE && $COMMAND >> $LOGFILE
 
 # Copy Manifests
 for M in $(cat $MANIFESTS | tr "," " "); do
-	(($VERBOSE)) && echo "["$(timestamp)" | INFO] Copy manifests '$M' and related files";
+	(($VERBOSE)) && log_prefix "INFO" "Copy manifests '$M' and related files" "$LOGGING_STYLE"
 
 	# Manifest File
 	if [ -e $RUN/$M ]; then
-		cp $RUN/$M $OUTPUT_DIR/$M  2>/dev/null && (($VERBOSE)) && echo "["$(timestamp)" | INFO] Copy manifest '$M' from RUN folder '$RUN'";
+		cp $RUN/$M $OUTPUT_DIR/$M  2>/dev/null && (($VERBOSE)) && log_prefix "INFO" "Copy manifest '$M' from RUN folder '$RUN'" "$LOGGING_STYLE"
 	elif [ -e $FOLDER_MANIFEST/$M ]; then
-		cp $FOLDER_MANIFEST/$M $OUTPUT_DIR/$M 2>/dev/null && (($VERBOSE)) && echo "["$(timestamp)" | INFO] Copy manifest '$M' from Manifest folder '$FOLDER_MANIFEST'";
+		cp $FOLDER_MANIFEST/$M $OUTPUT_DIR/$M 2>/dev/null && (($VERBOSE)) && log_prefix "INFO" "Copy manifest '$M' from Manifest folder '$FOLDER_MANIFEST'" "$LOGGING_STYLE"
 	else
-		echo "["$(timestamp)" | WARNING] Manifest file NOT found"
+		log_prefix "WARNING" "Manifest file NOT found" "$LOGGING_STYLE"
 	fi;
 
 	# Genes
 	if (($(ls $RUN/$M*.genes 2>/dev/null | wc -l))); then
-		cp -f $RUN/$M*.genes $OUTPUT_DIR/ 2>/dev/null && (($VERBOSE)) && echo "["$(timestamp)" | INFO] Copy MANIFEST*.genes '$M*.genes' from Manifest folder '$RUN'";
+		cp -f $RUN/$M*.genes $OUTPUT_DIR/ 2>/dev/null && (($VERBOSE)) && log_prefix "INFO" "Copy MANIFEST*.genes '$M*.genes' from Manifest folder '$RUN'" "$LOGGING_STYLE"
 	elif (($(ls $FOLDER_MANIFEST/$M*.genes 2>/dev/null | wc -l))); then
-		cp -f $FOLDER_MANIFEST/$M*.genes $OUTPUT_DIR/ 2>/dev/null && (($VERBOSE)) && echo "["$(timestamp)" | INFO] Copy MANIFEST*.genes '$M*.genes' from Manifest folder '$FOLDER_MANIFEST'";
+		cp -f $FOLDER_MANIFEST/$M*.genes $OUTPUT_DIR/ 2>/dev/null && (($VERBOSE)) && log_prefix "INFO" "Copy MANIFEST*.genes '$M*.genes' from Manifest folder '$FOLDER_MANIFEST'" "$LOGGING_STYLE"
 	else
-		echo "["$(timestamp)" | INFO] Manifest Genes file NOT found"
+		log_prefix "INFO" "Manifest Genes file NOT found" "$LOGGING_STYLE"
 	fi;
 
 	# Transcripts
 	if (($(ls $RUN/$M*.transcripts 2>/dev/null | wc -l))); then
-		cp -f $RUN/$M*.transcripts $OUTPUT_DIR/ 2>/dev/null && (($VERBOSE)) && echo "["$(timestamp)" | INFO] Copy MANIFEST*.transcipts '$M*.transcripts' from Transcripts folder '$RUN' (replaced if already copied)";
+		cp -f $RUN/$M*.transcripts $OUTPUT_DIR/ 2>/dev/null && (($VERBOSE)) && log_prefix "INFO" "Copy MANIFEST*.transcipts '$M*.transcripts' from Transcripts folder '$RUN' (replaced if already copied)" "$LOGGING_STYLE"
 	elif (($(ls $FOLDER_MANIFEST/$M*.transcripts 2>/dev/null | wc -l))); then
-		cp -f $FOLDER_MANIFEST/$M*.transcripts $OUTPUT_DIR/ 2>/dev/null && (($VERBOSE)) && echo "["$(timestamp)" | INFO] Copy MANIFEST*.transcripts '$M*.transcripts' from Transcripts folder '$FOLDER_MANIFEST'";
+		cp -f $FOLDER_MANIFEST/$M*.transcripts $OUTPUT_DIR/ 2>/dev/null && (($VERBOSE)) && log_prefix "INFO" "Copy MANIFEST*.transcripts '$M*.transcripts' from Transcripts folder '$FOLDER_MANIFEST'" "$LOGGING_STYLE"
 	else
-		echo "["$(timestamp)" | INFO] Manifest Transcripts file NOT found"
+		log_prefix "INFO" "Manifest Transcripts file NOT found" "$LOGGING_STYLE"
 	fi;
 
 
 done;
 
 # Reads Length file
-(($VERBOSE)) && echo "["$(timestamp)" | INFO] Create Reads Length file";
+(($VERBOSE)) && log_prefix "INFO" "Create Reads Length file" "$LOGGING_STYLE";
 COMMAND="$PYTHON $SCRIPT_DIR/SampleSheet.py $DEM_SAMPLESHEET $READS_LENGTH readsLength $RUN"
 # LOG
 echo "#[`date`] COMMAND: $COMMAND" >> $LOGFILE && $COMMAND >> $LOGFILE
 
+
 # BCL2FASTQ Mask option file
-(($VERBOSE)) && echo "["$(timestamp)" | INFO] BCL2FASTQ Mask option file";
+(($VERBOSE)) && log_prefix "INFO" "BCL2FASTQ Mask option file" "$LOGGING_STYLE";
 COMMAND="$PYTHON $SCRIPT_DIR/SampleSheet.py $DEM_SAMPLESHEET $MASK mask $RUN"
 # LOG
 echo "#[`date`] COMMAND: $COMMAND" >> $LOGFILE && $COMMAND >> $LOGFILE
 
 # BCL2FASTQ Adapters
-(($VERBOSE)) && echo "["$(timestamp)" | INFO] BCL2FASTQ Adapters file";
+(($VERBOSE)) && log_prefix "INFO" "BCL2FASTQ Adapters file" "$LOGGING_STYLE";
 COMMAND="$PYTHON $SCRIPT_DIR/SampleSheet.py $DEM_SAMPLESHEET $ADAPTERS adapters $RUN"
 # LOG
 echo "#[`date`] COMMAND: $COMMAND" >> $LOGFILE && $COMMAND >> $LOGFILE
@@ -368,10 +379,10 @@ if ! [ -z "$STARK_DEMULTIPLEXING_MASK_SHORT_ADAPTATER_READ" ] && [ "$STARK_DEMUL
 	MASK_SHORT_READ=$STARK_DEMULTIPLEXING_MASK_SHORT_ADAPTATER_READ
 	# To avoid space between option and parameter
 	DEMUX_MASK_SHORT_READ=${DEMUX_MASK_SHORT_OPTION}${MASK_SHORT_READ}
-	echo "["$(timestamp)" | INFO] Mask short read adaptaters : $MASK_SHORT_READ";
+	log_prefix "INFO" "Mask short read adaptaters : $MASK_SHORT_READ" "$LOGGING_STYLE";
 else
 	DEMUX_MASK_SHORT_READ=""
-	echo "["$(timestamp)" | INFO] Using default mask short adapter reads";
+	log_prefix "INFO" "Using default mask short adapter reads" "$LOGGING_STYLE";
 fi;
 
 
@@ -389,10 +400,10 @@ if ! [ -z "$STARK_DEMULTIPLEXING_BASES_MASK" ] && [ "$STARK_DEMULTIPLEXING_BASES
 	# To avoid space between option and parameter
 	DEMUX_MASK=${DEMUX_MASK_OPTION}${MASK_INPUT}
 	FINAL_MASK=$STARK_DEMULTIPLEXING_BASES_MASK
-	echo "["$(timestamp)" | INFO] Mask : $STARK_DEMULTIPLEXING_BASES_MASK";
+	log_prefix "INFO" "Mask : $STARK_DEMULTIPLEXING_BASES_MASK" "$LOGGING_STYLE";
 else
 	FINAL_MASK=$(cat $MASK)
-	echo "["$(timestamp)" | INFO] Using default mask";
+	log_prefix "INFO" "Using default mask" "$LOGGING_STYLE";
 fi;
 
 
@@ -412,40 +423,48 @@ if [ "$FINAL_MASK" != "" ]; then
 		fi;
 		echo "$nb$type"
 	done | tr -d "\n")
-	echo "["$(timestamp)" | INFO] Read structure '$READ_STRUCTURE'";
+	log_prefix "INFO" "Read structure '$READ_STRUCTURE'" "$LOGGING_STYLE";
 else
-	echo "["$(timestamp)" | ERROR] Read structure not valid because Mask empty";
+	log_prefix "ERROR" "Read structure not valid because Mask empty" "$LOGGING_STYLE";
 	exit 1
 fi;
 
 
 
-(($VERBOSE)) && echo "["$(timestamp)" | INFO] NB_SAMPLE="$NB_SAMPLE
-(($VERBOSE)) && echo "["$(timestamp)" | INFO] THREADS_LOADING="$THREADS_LOADING
-(($VERBOSE)) && echo "["$(timestamp)" | INFO] THREADS_WRITING="$THREADS_WRITING
-#(($VERBOSE)) && echo "["$(timestamp)" | INFO] WRITING_THREADS="$WRITING_THREADS
-(($VERBOSE)) && echo "["$(timestamp)" | INFO] ADAPTER_STRINGENCY="$ADAPTER_STRINGENCY
-(($VERBOSE)) && echo "["$(timestamp)" | INFO] FASTQ_DEMULTIPLEXING_COMPRESSION_LEVEL="$FASTQ_DEMULTIPLEXING_COMPRESSION_LEVEL
-(($VERBOSE)) && echo "["$(timestamp)" | INFO] FASTQ_DEMULTIPLEXING_COMPRESSION_LEVEL="$FASTQ_DEMULTIPLEXING_COMPRESSION_LEVEL
-(($VERBOSE)) && echo "["$(timestamp)" | INFO] STARK_DEMULTIPLEXING_BCL2FASTQ_OPTIONS="$STARK_DEMULTIPLEXING_BCL2FASTQ_OPTIONS
+(($VERBOSE)) && log_prefix "INFO" "NB_SAMPLE=$NB_SAMPLE" "$LOGGING_STYLE"
+(($VERBOSE)) && log_prefix "INFO" "THREADS_LOADING=$THREADS_LOADING" "$LOGGING_STYLE"
+(($VERBOSE)) && log_prefix "INFO" "THREADS_WRITING=$THREADS_WRITING" "$LOGGING_STYLE"
+(($VERBOSE)) && log_prefix "INFO" "ADAPTER_STRINGENCY=$ADAPTER_STRINGENCY" "$LOGGING_STYLE"
+(($VERBOSE)) && log_prefix "INFO" "FASTQ_DEMULTIPLEXING_COMPRESSION_LEVEL=$FASTQ_DEMULTIPLEXING_COMPRESSION_LEVEL" "$LOGGING_STYLE"
+(($VERBOSE)) && log_prefix "INFO" "FASTQ_DEMULTIPLEXING_COMPRESSION_LEVEL=$FASTQ_DEMULTIPLEXING_COMPRESSION_LEVEL" "$LOGGING_STYLE"
+(($VERBOSE)) && log_prefix "INFO" "STARK_DEMULTIPLEXING_BCL2FASTQ_OPTIONS=$STARK_DEMULTIPLEXING_BCL2FASTQ_OPTIONS" "$LOGGING_STYLE"
 
 
-(($DEBUG)) && echo "" && echo "["$(timestamp)" | DEBUG] DEBUG"
-(($DEBUG)) && echo "" && echo "["$(timestamp)" | DEBUG] Log file: $LOGFILE"
-(($DEBUG)) && cat $LOGFILE
-(($DEBUG)) && echo "" && echo "["$(timestamp)" | DEBUG] SampleSheet file: $DEM_SAMPLESHEET"
-(($DEBUG)) && cat $DEM_SAMPLESHEET
+if (($DEBUG)); then
+	log_prefix "DEBUG" "DEBUG" "$LOGGING_STYLE"
+	# Read LOGFILE file and print each line with log_prefix if DEBUG is enabled
+	log_prefix "DEBUG" "Log file: $LOGFILE" "$LOGGING_STYLE"
+	while IFS= read -r line; do
+		log_prefix "DEBUG" "$line" "$LOGGING_STYLE"
+	done < $LOGFILE
+	# Read DEM_SAMPLESHEET file and print each line with log_prefix if DEBUG is enabled
+	log_prefix "DEBUG" "SampleSheet file: $DEM_SAMPLESHEET" "$LOGGING_STYLE"
+	while IFS= read -r line; do
+		log_prefix "DEBUG" "$line" "$LOGGING_STYLE"
+	done < $DEM_SAMPLESHEET
+fi
 
 # Demultiplexing configuration
 COMMAND="$BCL2FASTQ --runfolder-dir $RUN  --output-dir $OUTPUT_DIR --sample-sheet $DEM_SAMPLESHEET --barcode-mismatches $BARCODE_MISMATCHES --fastq-compression-level $FASTQ_DEMULTIPLEXING_COMPRESSION_LEVEL $DEMUX_MASK $DEMUX_MASK_SHORT_READ -r $THREADS_LOADING -p $THREADS -w $THREADS_WRITING $STARK_DEMULTIPLEXING_BCL2FASTQ_OPTIONS"
-echo "#[`date`] COMMAND: " $COMMAND >> $LOGFILE
-(($DEBUG)) && echo "" && echo "["$(timestamp)" | INFO] Command: "$COMMAND
+log_prefix "INFO" "Command: $COMMAND" "" >> $LOGFILE
+(($DEBUG)) && log_prefix "INFO" "Command: $COMMAND" "$LOGGING_STYLE"
+log_prefix "INFO" "Starting demultiplexing" "$LOGGING_STYLE"
 
 if ! $COMMAND 1>>$LOGFILE 2>>$LOGFILE; then
 	# List of fastq files with size
 	ls -hs1 $OUTPUT_DIR/*fastq.gz 2>/dev/null | awk '{print "#[INFO] FASTQ: "$2"\t"$1}'
-	echo "["$(timestamp)" | ERROR] Demultiplexing FAILED";
-	tail -n 10 $LOGFILE | awk '{print "#[ERROR] LOG: "$0}'
+	log_prefix "ERROR" "Demultiplexing FAILED" "$LOGGING_STYLE"
+	tail -n 10 $LOGFILE | awk '{print "#[ERROR] LOG: "$0}' | while read line; do log_prefix "ERROR" "$line" "$LOGGING_STYLE"; done
 	exit 1;
 fi;
 
