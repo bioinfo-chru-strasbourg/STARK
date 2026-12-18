@@ -52,6 +52,8 @@ services:
             #- ${DOCKER_STARK_MAIN_FOLDER}/${DOCKER_STARK_FOLDER_OUTPUT_ARCHIVES}:${DOCKER_STARK_INNER_FOLDER_OUTPUT_ARCHIVES}:rw
         networks:
             - stark_stark
+        extra_hosts:
+            - "host.docker.internal:host-gateway"
         healthcheck:
             test: "STARK --help | head -n5 && /tool/bin/STARK.setup --setup-type=INNER && /tool/bin/get_databases.sh"
             interval: 600s
@@ -119,6 +121,8 @@ services:
                 condition: service_healthy
         networks:
             - ${DOCKER_STARK_MAIN_NETWORK}
+        extra_hosts:
+            - "host.docker.internal:host-gateway"
         healthcheck:
             test: "curl -f http://0.0.0.0:8000 || exit 1"
             interval: 60s
@@ -180,6 +184,8 @@ services:
                 condition: service_healthy
         networks:
             - ${DOCKER_STARK_MAIN_NETWORK}
+        extra_hosts:
+            - "host.docker.internal:host-gateway"
         healthcheck:
             test: "STARK --help | head -n5 && /tool/bin/STARK.setup --setup-type=INNER && /tool/bin/get_databases.sh"
             interval: 60s
@@ -206,6 +212,8 @@ services:
                 condition: service_healthy
         networks:
             - ${DOCKER_STARK_MAIN_NETWORK}
+        extra_hosts:
+            - "host.docker.internal:host-gateway"
         healthcheck:
             disable: true
         
@@ -239,6 +247,8 @@ services:
             - ${DOCKER_STARK_MODULE_SUBMODULE_SERVICE_XTERM_PARAM_PORT_PUBLISHED}:${DOCKER_STARK_MODULE_SUBMODULE_SERVICE_XTERM_PARAM_PORT_TARGET}
         networks:
             - stark_stark
+        extra_hosts:
+            - "host.docker.internal:host-gateway"
         healthcheck:
             test: ["CMD", "curl", "-f", "http://localhost"]
             interval: 600s
@@ -263,6 +273,8 @@ services:
             - ${DOCKER_STARK_MODULE_SUBMODULE_SERVICE_DOCS_PARAM_PORT_PUBLISHED}:${DOCKER_STARK_MODULE_SUBMODULE_SERVICE_DOCS_PARAM_PORT_TARGET}
         networks:
             - stark_stark
+        extra_hosts:
+            - "host.docker.internal:host-gateway"
         healthcheck:
             test: ["CMD", "curl", "-f", "http://localhost"]
             interval: 600s
@@ -294,6 +306,8 @@ services:
         volumes:
             # Main configuration
             - ${DOCKER_STARK_MODULE_SUBMODULE_SERVICE_PORTAL_HOST_FOLDER_CONFIG}:${DOCKER_STARK_MODULE_SUBMODULE_SERVICE_PORTAL_INNER_FOLDER_CONFIG}:ro
+        extra_hosts:
+            - "host.docker.internal:host-gateway"
             - ${DOCKER_STARK_MODULE_SUBMODULE_SERVICE_PORTAL_HOST_FOLDER_SERVICES}:${DOCKER_STARK_MODULE_SUBMODULE_SERVICE_PORTAL_INNER_FOLDER_SERVICES}:ro
             # User configuration
             - ${DOCKER_STARK_MODULE_SUBMODULE_SERVICE_PORTAL_PARAM_CONFIG_HOST}:${DOCKER_STARK_MODULE_SUBMODULE_SERVICE_PORTAL_PARAM_CONFIG_INNER}:rw
