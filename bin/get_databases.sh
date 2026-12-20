@@ -313,12 +313,22 @@ if in_array $DATABASE $DATABASES_LIST_INPUT || in_array ALL $DATABASES_LIST_INPU
 
 	# Samtools hts-ref
 	if [ ! -d $GENOME.hts-ref ]; then
-		if [ "$SAMTOOLS" != "" ]; then
+		# Find seq_cache_populate.pl script in the directories SAMTOOLS or SAMTOOLS_BIN
+		SEQ_CACHE_POPULATE=""
+		if [ "$SAMTOOLS_BIN" != "" ] && [ -e $(dirname $SAMTOOLS_BIN)/seq_cache_populate.pl ]; then
+			SEQ_CACHE_POPULATE=$(dirname $SAMTOOLS_BIN)/seq_cache_populate.pl
+		elif [ "$SAMTOOLS" != "" ] && [ -e $(dirname $SAMTOOLS)/seq_cache_populate.pl ]; then
+			SEQ_CACHE_POPULATE=$(dirname $SAMTOOLS)/seq_cache_populate.pl
+		fi;
+		# Create hts-ref with seq_cache_populate.pl
+		if [ "$SEQ_CACHE_POPULATE" != "" ]; then
 			echo "$GENOME.hts-ref/done: $GENOME
 				mkdir -p $GENOME.hts-ref;
-				perl $(dirname $SAMTOOLS)/seq_cache_populate.pl -root $GENOME.hts-ref $GENOME;
+				perl $SEQ_CACHE_POPULATE -root $GENOME.hts-ref $GENOME;
 			" >> $MK
 			MK_ALL="$MK_ALL $GENOME.hts-ref/done"
+		else
+			(($VERBOSE)) && echo "#[WARN] SAMTOOLS_BIN is not set or seq_cache_populate.pl not found, skipping hts-ref creation for $GENOME"
 		fi;
 	fi;
 
@@ -345,7 +355,7 @@ if in_array $DATABASE $DATABASES_LIST_INPUT || in_array ALL $DATABASES_LIST_INPU
 	## BWA2 index
 	if [ ! -e $GENOME.bwt.2bit.64 ]; then 
 		if [ "$BWA2" != "" ]; then
-			if [ BWA2_INDEX == "1" ]; then
+			if (($BWA2_INDEX)); then
 				echo "$GENOME.bwt.2bit.64: $GENOME
 					$BWA2 index $GENOME;
 				" >> $MK
