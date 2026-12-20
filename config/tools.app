@@ -80,7 +80,7 @@ TOOLS_LIST=$TOOLS_LIST" SAMTOOLS"
 
 
 # SAMX
-export SAMX_VERSION=1.23								# VER
+export SAMX_VERSION=0.3.1								# VER
 export SAMX=$NGS_TOOLS/samx/current/bin/samx			# BIN 
 export SAMX_BIN=$SAMX									# BIN (for SAMTOOLS_TOOL)
 export SAMX_DESCRIPTION="Reading/writing/editing/indexing/viewing SAM/BAM/CRAM format"
