@@ -7,14 +7,15 @@
 
 SCRIPT_NAME="STARKInstallTools"
 SCRIPT_DESCRIPTION="STARK Install Tools"
-SCRIPT_RELEASE="0.9.0"
-SCRIPT_DATE="05/03/2025"
+SCRIPT_RELEASE="1.0.0"
+SCRIPT_DATE="19/12/2026"
 SCRIPT_AUTHOR="Antony Le Bechec"
 SCRIPT_COPYRIGHT="HUS/CPS"
 SCRIPT_LICENCE="GNU GPLA V3"
 
 # Realse note
 RELEASE_NOTES=$RELEASE_NOTES"# 0.9.0-05/03/2025: Script creation\n";
+RELEASE_NOTES=$RELEASE_NOTES"# 1.0.0-19/12/2026: Add pip installation\n";
 
 # Script folder
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
@@ -130,9 +131,7 @@ done
 ####################################################################################################################################
 # Checking the input parameter
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-# if [ -z "$SOURCE_RUNS" ] && [ -z "$DEST_RUNS" ] && ((!$DEBUG)); then
-# 	echo "#[ERROR] Required parameter: --sources and --dest. Use --help to display the help." && echo "" && usage && exit 1;
-# fi
+
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
@@ -156,20 +155,15 @@ if [ "$MAMBA" == "" ]; then
     MAMBA="mamba"
 fi
 
-echo "TOOLS_JSON=$TOOLS_JSON"
-echo "TOOLS_DIR=$TOOLS_DIR"
-echo "SHARED_TOOLS=$SHARED_TOOLS"
-echo "MAMBA=$MAMBA"
+if (($DEBUG)); then
+	echo "TOOLS_JSON=$TOOLS_JSON"
+	echo "TOOLS_DIR=$TOOLS_DIR"
+	echo "SHARED_TOOLS=$SHARED_TOOLS"
+	echo "MAMBA=$MAMBA"
+fi
 
-#TOOLS_DIR="/STARK/tools"
-
-# Lire la liste des outils depuis le fichier JSON
+# Read the list of tools from the JSON file
 TOOLS=$(jq -c '.tools[]' $TOOLS_JSON)
-
-# echo "TOOLS=$TOOLS"
-
-# TOOLS_LIST_FOR_MAMBA=$(for TOOL in $TOOLS; do NAME=$(echo $TOOL | jq -r '.name'); VERSION=$(echo $TOOL | jq -r '.version'); echo "$NAME=$VERSION"; done)
-# echo "TOOLS_LIST_FOR_MAMBA=$TOOLS_LIST_FOR_MAMBA"
 
 
 if ((1)); then
@@ -180,8 +174,6 @@ if ((1)); then
 
     # List of tools
     for TOOL in $TOOLS; do 
-	#jq -c '.tools[]' $TOOLS_JSON | while read -r TOOL; do
-	#echo $TOOLS | while read -r TOOL; do
 
         # Info
         NAME=$(echo $TOOL | jq -r '.name');
@@ -192,13 +184,14 @@ if ((1)); then
 		# Clean version for Mamba
 		MAMBA_VERSION=$VERSION
 
+		# Log installation information
         echo "Install $NAME=$VERSION ($TYPE)..."
 
         # Shared tools
         if [ "$TYPE" == "shared" ]; then
 			echo "Shared install"
             TOOLS_LIST_FOR_MAMBA=$TOOLS_LIST_FOR_MAMBA" $NAME=$MAMBA_VERSION"
-            #DEST=$SHARED_TOOLS
+		# Tools install with mamba
         elif [ "$TYPE" == "mamba" ]; then
 			echo "Mamba install"
 			if ! $MAMBA create -y -p $TOOLS_DIR/$NAME/$VERSION -c bioconda -c compbiocore -c conda-forge $NAME=$MAMBA_VERSION; then
@@ -207,31 +200,48 @@ if ((1)); then
 			fi
             $MAMBA clean -y --all
             find $TOOLS_DIR/$NAME/$VERSION -follow -ignore_readdir_race \( -name '*.a' -o -name '*.pyc' -o -name '*.txt' -o -name '*.md' -o -name '*.pdf' -o  -name '__pycache__' \) -exec rm -rf {} +
+		# Tools install with pip
+		elif [ "$TYPE" == "pip" ]; then
+			echo "Pip install"
+			if ! $MAMBA create -y -p $TOOLS_DIR/$NAME/$VERSION python=3.10 pip; then
+				echo "#[ERROR] Mamba installation failed."
+				exit 1
+			fi
+			if ! $MAMBA run -p $TOOLS_DIR/$NAME/$VERSION pip install $NAME==$MAMBA_VERSION; then
+				echo "#[ERROR] Mamba installation failed - pip install $NAME==$MAMBA_VERSION"
+				exit 1
+			fi
+			$MAMBA clean -y --all
+			find $TOOLS_DIR/$NAME/$VERSION -follow -ignore_readdir_race \( -name '*.a' -o -name '*.pyc' -o -name '*.txt' -o -name '*.md' -o -name '*.pdf' -o  -name '__pycache__' \) -exec rm -rf {} +
+		# Custom install - tool already installed or manually handled
         elif [ "$TYPE" == "custom" ]; then
             echo "Custom install"
-
+		# No installation commands for custom tools
         else
             echo "WARNING: Unknown type $TYPE"
         fi
 
         # Linking
-        
         mkdir -p $TOOLS_DIR/$NAME
         echo "Linking $NAME/$VERSION and $NAME/current ($TYPE)"
         echo ln -s $SHARED_TOOLS/ $DEST
         echo ln -s $DEST/ $TOOLS_DIR/$NAME/current
 
+		# Linking for shared tools
         if [ "$TYPE" == "shared" ]; then
             ln -s $SHARED_TOOLS/ $DEST
         fi;
         ln -s $DEST/ $TOOLS_DIR/$NAME/current
 
+		# Update PATH for the current tool
         PATH_TOOLS=$PATH_TOOLS:$TOOLS_DIR/$NAME/$VERSION/bin
 
     done;
 
+	# Log
 	echo "TOOLS_LIST_FOR_MAMBA=$TOOLS_LIST_FOR_MAMBA"
 
+	# Install shared tools with mamba if any are listed
     if [ "$TOOLS_LIST_FOR_MAMBA" != "" ] && ((1)); then
         echo $MAMBA create -y -p $SHARED_TOOLS -c bioconda -c compbiocore -c conda-forge $TOOLS_LIST_FOR_MAMBA
 		if ! $MAMBA create -y -p $SHARED_TOOLS -c bioconda -c compbiocore -c conda-forge $TOOLS_LIST_FOR_MAMBA; then
@@ -245,40 +255,7 @@ if ((1)); then
     
 fi;
 
-# jq -c '.tools[]' $TOOLS_JSON | while read -r TOOL; do
-#   NAME=$(echo $TOOL | jq -r '.name')
-#   VERSION=$(echo $TOOL | jq -r '.version')
-#   TYPE=$(echo $TOOL | jq -r '.type')
-#   COMMENT=$(echo $TOOL | jq -r '.comment // empty')
-  
-#   echo "Name: $NAME, Version: $VERSION, Type: $TYPE, Comment: $COMMENT"
-  
-#   # Vous pouvez ajouter ici des actions spécifiques pour chaque outil
-# done
-
-# # Installer chaque outil et créer des liens symboliques
-# for TOOL in $TOOLS; do
-# 	echo $TOOL
-#   NAME=$(echo $TOOL | jq -r '.name')
-#   VERSION=$(echo "$TOOL" | jq -r '.version')
-#   TYPE=$(echo "$TOOL" | jq -r '.type')
-#   DEST="$TOOLS_DIR/$NAME/$VERSION"
-#   echo "DEST=$DEST"
-# #   mkdir -p $TOOLS_DIR/$NAME
-# #   echo "Linking $NAME/$VERSION and $NAME/current ($TYPE)"
-# #   ln -s $TOOLS_DIR/share/current $DEST
-# #   ln -s $DEST $TOOLS_DIR/$NAME/current
-#   #mkdir -p $DEST
-
-  
-# #   echo "[INFO] Installing $NAME version $VERSION"
-# #   mamba create -y -p $DEST -c bioconda -c conda-forge $NAME=$VERSION
-# #   mamba clean -y --all
-  
-# #   echo "[INFO] Creating symbolic link for $NAME"
-# #   ln -s $VERSION $TOOLS_DIR/$NAME/current
-# done
-
+# Update PATH for tools in ~/.bashrc
 if ((1)); then
     echo "PATH_TOOLS=$PATH_TOOLS"
     echo "" >> ~/.bashrc

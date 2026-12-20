@@ -571,6 +571,16 @@ export PIPELINES
 # MANIFEST
 export MANIFEST
 
+# SAMTOOLS_TOOL
+# Tool to use for SAM/BAM/CRAM file operations.
+# Default: "samtools"
+# Examples:
+# - "samtools" (default, use SAMTOOLS)
+# - "samx" (use SAMX)
+if [ -z "$SAMTOOLS_TOOL" ] || [ "$SAMTOOLS_TOOL" == "" ]; then
+    export SAMTOOLS_TOOL="samtools"
+fi;
+export SAMTOOLS_TOOL
 
 # BARCODE_MISMATCHES (default 1)
 # Used to demultiplex

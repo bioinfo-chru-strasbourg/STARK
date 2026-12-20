@@ -73,9 +73,27 @@ TOOLS_LIST=$TOOLS_LIST" BCL2FASTQ"
 # SAMTOOLS
 export SAMTOOLS_VERSION=1.23									# VER
 export SAMTOOLS=$NGS_TOOLS/samtools/current/bin/samtools		# BIN 
+export SAMTOOLS_BIN=$SAMTOOLS									# BIN (for SAMTOOLS_TOOL)
 export SAMTOOLS_DESCRIPTION="Reading/writing/editing/indexing/viewing SAM/BAM/CRAM format"
 export SAMTOOLS_REF="Li H.*, Handsaker B.*, Wysoker A., Fennell T., Ruan J., Homer N., Marth G., Abecasis G., Durbin R. and 1000 Genome Project Data Processing Subgroup (2009) The Sequence alignment/map (SAM) format and SAMtools. Bioinformatics, 25, 2078-9. [PMID: 19505943]. Li H A statistical framework for SNP calling, mutation discovery, association mapping and population genetical parameter estimation from sequencing data. Bioinformatics. 2011 Nov 1;27(21):2987-93. Epub 2011 Sep 8. [PMID: 21903627]"
 TOOLS_LIST=$TOOLS_LIST" SAMTOOLS"
+
+
+# SAMX
+export SAMX_VERSION=1.23								# VER
+export SAMX=$NGS_TOOLS/samx/current/bin/samx			# BIN 
+export SAMX_BIN=$SAMX									# BIN (for SAMTOOLS_TOOL)
+export SAMX_DESCRIPTION="Reading/writing/editing/indexing/viewing SAM/BAM/CRAM format"
+export SAMX_REF="https://github.com/ravishar313/samx"
+TOOLS_LIST=$TOOLS_LIST" SAMX"
+
+# SAMTOOLS_TOOL
+# If SAMTOOLS is samx, change SAMTOOLS BIN
+if [ "$SAMTOOLS_TOOL" == "samx" ]; then
+    export SAMTOOLS=$SAMX_BIN
+else
+    export SAMTOOLS=$SAMTOOLS_BIN
+fi
 
 
 # VCFUTILS
