@@ -1176,6 +1176,16 @@ Can be set to "AUTO" to automatically determine the number of concurrent launche
   - `1` (no concurrency, only 1 HsMetrics at once)
   - `4` (up to 4 HsMetrics can run concurrently)
 
+### SAMTOOLS_TOOL
+
+Tool to use for SAM/BAM/CRAM file operations.
+
+- Default: `"samtools"` (use SAMTOOLS)
+
+- Examples:
+  - `"samtools"` (default, use SAMTOOLS)
+  - `"samx"` (use SAMX)
+
 ## Repository and Archives
 
 ### REPOSITORY_FILE_PATTERNS

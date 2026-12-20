@@ -964,6 +964,14 @@ MAX_CONCURRENT_HSMETRICS_RAM=36g
 # - 4 (up to 4 HsMetrics can run concurrently)
 MAX_CONCURRENT_HSMETRICS="AUTO"
 
+# SAMTOOLS_TOOL
+# Tool to use for SAM/BAM/CRAM file operations.
+# Default: "samtools"
+# Examples:
+# - "samtools" (default, use SAMTOOLS)
+# - "samx" (use SAMX)
+SAMTOOLS_TOOL="samtools"
+
 
 # REPOSITORY and ARCHIVES
 ###########################
